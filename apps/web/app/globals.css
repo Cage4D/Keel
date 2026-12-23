@@ -32,6 +32,17 @@ button, input { font: inherit; color: inherit; }
 ol, ul { list-style: none; }
 em { font-style: normal; color: var(--flare); }
 code, .ids, .n + .mono { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+
+/* The scrollbar: one brown-grey that shows on both the light and the dark ground, with no strip behind it. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { min-height: 64px; border: 2px solid transparent; border-radius: 4px; background: #857a70 padding-box; }
+  ::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: #75695f; }
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: #857a70 transparent; }
+  }
+}
 :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -335,6 +346,12 @@ html[data-vault=wait] .hero .poster { display: block; width: 100vh; }
 html[data-vault=on] .poster { display: none !important; }
 html[data-vault=on] section[data-key] { background: none; }
 html[data-vault=on] section.dark { --ground: inherit; --text: inherit; --muted: inherit; --market: inherit; }
+/* The engine sets the colours on each of these, so what's worked out from them is set here too. */
+html[data-vault=on] :is(section[data-key], .nav, .chips) {
+  color: var(--text);
+  --line: color-mix(in srgb, var(--text) 15%, transparent);
+  --line-strong: color-mix(in srgb, var(--text) 25%, transparent);
+}
 
 [data-key=incident] { --tall: 150vh; }
 [data-key=rewind] { --tall: 140vh; }

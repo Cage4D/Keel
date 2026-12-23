@@ -86,7 +86,7 @@ export async function startVault(
   // Scroll story: one timeline, one pixel of scroll per second
   let timeline = gsap.timeline({ paused: true });
   let trigger: ScrollTrigger | undefined;
-  let ends: { section: HTMLElement; at: number }[] = [];
+  let ends: { section: HTMLElement; at: number; top: number; bottom: number }[] = [];
   let active = -1;
   const build = () => {
     trigger?.kill();
@@ -110,7 +110,7 @@ export async function startVault(
         tl.to(labelled, { [id]: 1, duration: Math.min(H * 0.18, dwell * 0.12) }, top + dwell * from);
         tl.to(labelled, { [id]: 0, duration: Math.min(H * 0.12, dwell * 0.08) }, top + dwell * to);
       }
-      return { section, at: top + dwell };
+      return { section, at: top + dwell, top, bottom: top + box.height };
     });
     const length = document.documentElement.scrollHeight - innerHeight;
     tl.set({}, {}, Math.max(length, tl.duration()));
@@ -269,7 +269,28 @@ export async function startVault(
 
   // Frame
   const root = document.documentElement;
-  let painted = "";
+  const shell = [document.querySelector<HTMLElement>(".nav"), layer].filter((el) => el !== null);
+  const painted = new Map<HTMLElement, string>();
+  /**
+   * Fades the page's colours. They're set only on what's on screen: set on the whole page,
+   * the browser works out every element's style again on every frame of a fade.
+   */
+  const paint = (look: string) => {
+    if (painted.get(root) !== look) {
+      painted.set(root, look);
+      // Shows beside the scrollbar, and past the ends of the page.
+      root.style.backgroundColor = look;
+    }
+    const near = ends.filter((s) => s.top < scrollY + H * 1.25 && s.bottom > scrollY - H * 0.25);
+    let colours: [string, string][] | undefined;
+    for (const el of [...shell, ...near.map((s) => s.section)]) {
+      if (painted.get(el) === look) continue;
+      painted.set(el, look);
+      colours ??= [["--ground", look], ...(["text", "muted", "market"] as const)
+        .map((name): [string, string] => [`--${name}`, css(mix(LIGHT[name], DARK[name], state.dark))])];
+      for (const [name, value] of colours) el.style.setProperty(name, value);
+    }
+  };
   let began = -1;
   const clear = new THREE.Color();
   const render = (now: number) => {
@@ -322,14 +343,8 @@ export async function startVault(
     second.apply({ ...poolA, bolts: 0, visible: twin, ink, ground });
 
     const look = css(ground);
-    if (look !== painted) {
-      painted = look;
-      root.style.setProperty("--ground", look);
-      for (const name of ["text", "muted", "market"] as const) {
-        root.style.setProperty(`--${name}`, css(mix(LIGHT[name], DARK[name], state.dark)));
-      }
-      renderer.setClearColor(clear.setRGB(ground[0] / 255, ground[1] / 255, ground[2] / 255, THREE.SRGBColorSpace));
-    }
+    paint(look);
+    renderer.setClearColor(clear.setRGB(ground[0] / 255, ground[1] / 255, ground[2] / 255, THREE.SRGBColorSpace));
     renderer.render(scene, camera);
     placeLabels();
   };
@@ -396,6 +411,7 @@ export async function startVault(
     renderer.dispose();
     stage.replaceChildren();
     layer.replaceChildren();
-    for (const name of ["ground", "text", "muted", "market"]) root.style.removeProperty(`--${name}`);
+    root.style.backgroundColor = "";
+    for (const el of painted.keys()) for (const name of ["ground", "text", "muted", "market"]) el.style.removeProperty(`--${name}`);
   };
 }

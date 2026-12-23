@@ -20,6 +20,8 @@ export class Vault {
   // Faces are filled with the ground colour, so they hide the lines behind them.
   private readonly fill = new THREE.MeshBasicMaterial({
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, transparent: true,
+    // Otherwise Three.js draws every face twice, and looks its shader up again each time.
+    forceSinglePass: true,
   });
   private readonly line = new THREE.LineBasicMaterial({ transparent: true });
   private readonly boltFill = this.fill.clone();
