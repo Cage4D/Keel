@@ -223,7 +223,7 @@ footer li a:hover { text-decoration: underline; }
 @media (max-width: 1100px) {
   .demo-top { grid-template-columns: 1fr; }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px) or ((max-width: 1100px) and (orientation: portrait)) {
   h1 { font-size: 38px; }
   h2 { font-size: 27px; }
   body { font-size: 15px; }
@@ -247,4 +247,85 @@ footer li a:hover { text-decoration: underline; }
   footer > div:first-child { grid-column: 1 / -1; }
   .player .btn { flex: 1; }
   .player input { flex-basis: 100%; order: 3; }
+}
+
+/*
+ * The vault. Without 3D each section shows a still picture beside its text.
+ * With it (html[data-vault]) sections are tall, their text stays put, and one canvas sits behind the page.
+ */
+section[data-key] { position: relative; overflow: clip; }
+:where(section[data-key] > div:not(.poster)) { position: relative; }
+.poster {
+  position: absolute; top: 50%; left: 70%; width: min(100svh, 56vw); aspect-ratio: 1; translate: -50% -50%;
+  background: center / contain no-repeat;
+}
+.right > .poster { left: 28%; margin: 0; }
+.poster[data-of=try], .stage, .chips, .slot { display: none; }
+
+html[data-vault] { scroll-padding-top: 0; }
+html[data-vault] body { overflow-x: visible; }
+html.lenis { height: auto; scroll-behavior: auto; }
+html[data-vault] .stage { display: block; position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 0; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+html[data-vault] main { position: relative; z-index: 1; }
+html[data-vault] .nav { position: fixed; inset: 0 0 auto; border: 0; background: linear-gradient(var(--ground) 55%, transparent); }
+html[data-vault] footer { --ground: #dfd9d4; --text: #1f1c19; --muted: #5c544d; position: relative; z-index: 3; background: var(--ground); color: var(--text); }
+html[data-vault] section[data-key] { display: block; min-height: var(--tall, 100vh); padding-block: 0; overflow: visible; }
+html[data-vault] section:is(.hero, .close, [data-key=evidence]) { display: flex; align-items: center; }
+html[data-vault] .box { position: sticky; top: var(--stick, 24vh); margin-left: -24px; padding: 22px 24px; border-radius: 2px; background: color-mix(in srgb, var(--ground) 86%, transparent); }
+html[data-vault] .right > .box { margin-inline: auto -24px; }
+html[data-vault] .poster { display: none; }
+html[data-vault=wait] .hero .poster { display: block; width: 100vh; }
+
+/* Once it draws, one ground colour is behind everything and the engine fades it between sections. */
+html[data-vault=on] .poster { display: none !important; }
+html[data-vault=on] section[data-key] { background: none; }
+html[data-vault=on] section.dark { --ground: inherit; --text: inherit; --muted: inherit; --market: inherit; }
+
+[data-key=incident] { --tall: 150vh; }
+[data-key=rewind] { --tall: 140vh; }
+[data-key=check] { --tall: 170vh; }
+[data-key=thirty] { --tall: 180vh; }
+[data-key=replay] { --tall: 200vh; }
+[data-key=attack] { --tall: 230vh; }
+[data-key=nokeel] { --tall: 240vh; }
+[data-key=counter] { --tall: 170vh; }
+[data-key=evidence] { --tall: 110vh; }
+html[data-vault] section[data-key=try] { padding-block: 96px 64px; }
+html[data-vault] section[data-key=replay] { padding-top: var(--nav); }
+html[data-vault] .slot { display: block; height: clamp(240px, 38vh, 420px); margin-top: 12px; }
+html[data-vault] .slot ~ .pools { margin-top: 12px; }
+
+/* Labels: a chip beside the part on wide screens, a number on it on phones and without motion. */
+html[data-vault=on] .chips { display: block; position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 2; overflow: clip; color: var(--text); pointer-events: none; }
+.chips svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chips text { fill: var(--ground); font: 600 12px var(--mono); }
+.chip { position: absolute; top: 0; left: 0; width: 240px; padding: 6px 9px; border-radius: 2px; background: var(--ground); font-size: 14px; line-height: 1.35; opacity: 0; }
+.chip.left { text-align: right; }
+.chip.short { width: max-content; }
+.chip b { display: block; font-weight: 600; font-size: 15px; }
+.chip span { color: var(--muted); }
+@media (not ((max-width: 800px) or ((max-width: 1100px) and (orientation: portrait)))) and (prefers-reduced-motion: no-preference) {
+  /* The chips say this now. Screen readers still get the list. */
+  html[data-vault=on] .keys { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-vault] section[data-key] { --tall: 100vh; }
+}
+@media (max-width: 800px) or ((max-width: 1100px) and (orientation: portrait)) {
+  .poster { position: static; width: min(100%, 50svh); margin: 0 auto 8px !important; translate: none; }
+  section[data-key], .hero { flex-direction: column; align-items: stretch; justify-content: center; }
+  html[data-vault] main { z-index: 3; }
+  html[data-vault] section[data-key] { padding-top: 50vh; }
+  html[data-vault] section[data-key=try] { padding-top: 88px; }
+  html[data-vault] section:is(.hero, .close) { align-items: stretch; justify-content: flex-end; }
+  html[data-vault] :is(.hero, .close) > div:not(.poster), html[data-vault] .box, html[data-vault] .right > .box {
+    width: calc(100% + 2 * var(--gutter)); margin: 0 calc(-1 * var(--gutter)); padding: 16px var(--gutter) 24px; background: var(--ground);
+  }
+  html[data-vault] .box { border-top: 1px solid var(--line); }
+  html[data-vault=wait] .hero .poster { position: absolute; top: 28vh; left: 50%; width: 133vw; translate: -50% -50%; }
+  /* Jumping to a section lands on its text, past the vault. */
+  html[data-vault] section[data-key=replay] { scroll-margin-top: calc(var(--nav) - 50vh); }
+  html[data-vault] .slot { height: 160px; }
+  .outcome { min-height: 56px; }
 }

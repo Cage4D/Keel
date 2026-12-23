@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useReplay } from "@/lib/api";
 import { clock, clockSecs, dayClock, price, tradeSize, whole } from "@/lib/format";
 import { advance, captionAt, refusedBecause, SPAN, SPEEDS, type Speed } from "@/lib/replay-story";
+import { tellVault } from "@/lib/vault-signals";
 import { ErrorState, SourceLink } from "./bits";
 import { ReplayChart } from "./replay-chart";
 
@@ -60,6 +61,14 @@ export function Replay() {
     });
     return () => cancelAnimationFrame(frame);
   }, [playing, speed, view, window]);
+
+  // The vault's small wheel follows the player.
+  useEffect(() => {
+    tellVault({
+      replay: !view || cursor === null || window !== "night" ? null
+        : { progress: (cursor - start) / (end - start), attacked: cursor >= Date.parse(view.summary.attackAt) },
+    });
+  }, [view, cursor, window, start, end]);
 
   const toggle = () => {
     if (!playing && (cursor === null || ended)) setCursor(start);

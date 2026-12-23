@@ -20,7 +20,7 @@ export const viewport: Viewport = { themeColor: "#dfd9d4" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
         <Providers>
           <Nav />

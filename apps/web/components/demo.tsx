@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiProblem, useDemoState, useRun, useRuns, useStartRun } from "@/lib/api";
 import { amount, dayClock, dollars, price, whole } from "@/lib/format";
 import { testnetContract } from "@/lib/links";
+import { tellVault } from "@/lib/vault-signals";
 import { ErrorState, SourceLink, TxLink, Waiting } from "./bits";
 
 const FAKE = price(ATTACK_PRICE);
@@ -49,6 +50,16 @@ export function Demo({ bandPct }: { bandPct: number }) {
     return null;
   };
 
+  const lastBorrow = paidOut ? runs.data?.find((r) => r.kind === "BORROW" && r.status === "DONE") : undefined;
+
+  // The vaults follow the pools: a door opens only when that pool's borrow really went through.
+  const paidOutB = pools ? Number(pools[1].adaDebt) > 0 : false;
+  const refusedRun = lastBorrow && (lastBorrow.result as { poolB?: string } | null)?.poolB === "REFUSED" ? lastBorrow.id : null;
+  const loaded = pools !== undefined;
+  useEffect(() => {
+    if (loaded) tellVault({ pools: { pushed, paidA: paidOut, paidB: paidOutB, refused: refusedRun } });
+  }, [loaded, pushed, paidOut, paidOutB, refusedRun]);
+
   // Move to the result when our own run ends, so nobody has to look for it.
   const outcome = useRef<HTMLDivElement>(null);
   const wasPending = useRef(false);
@@ -57,8 +68,6 @@ export function Demo({ bandPct }: { bandPct: number }) {
     if (wasPending.current && !start.isPending) outcome.current?.scrollIntoView({ block: "nearest" });
     wasPending.current = start.isPending;
   }, [start.isPending]);
-
-  const lastBorrow = paidOut ? runs.data?.find((r) => r.kind === "BORROW" && r.status === "DONE") : undefined;
 
   return (
     <>
@@ -111,6 +120,7 @@ export function Demo({ bandPct }: { bandPct: number }) {
           />
         ))}
 
+      <div className="slot" data-vault-slot aria-hidden />
       <div className="pools">
         <PoolCard
           name="Pool A: market price" lock="No lock" about="Takes any price it's given."
