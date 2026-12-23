@@ -1,0 +1,27 @@
+# local-only planning files
+HACKATHON.md
+BACKEND_SPEC.md
+FRONTEND_SPEC.md
+SITE.md
+CLAUDE.md
+KICKOFF.md
+docs/planning/
+
+# files Windows adds to downloads
+*:Zone.Identifier
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# deps and builds
+node_modules/
+dist/
+.next/
+target/
+*.tsbuildinfo
+next-env.d.ts
+apps/web/generated/
+contracts/**/test_snapshots/
+.vercel/

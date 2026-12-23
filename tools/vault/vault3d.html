@@ -1,0 +1,160 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><script type="module">
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const q=new URLSearchParams(location.search);
+const W=+q.get('w')||1000,H=+q.get('h')||1000;
+const yaw=+(q.get('yaw')??-28),pitch=+(q.get('pitch')??10),zoom=+(q.get('zoom')??1);
+const open=+(q.get('open')??0);          // door angle in degrees
+const spin=+(q.get('spin')??0);          // big wheel turn in degrees
+const retract=+(q.get('retract')??0);    // 0 locked .. 1 bolts withdrawn
+const ink=new THREE.Color(q.get('ink')||'#ffa828');
+const bg=new THREE.Color(q.get('bg')||'#151514');
+const solid=q.get('solid')==='1';
+const D=THREE.MathUtils.degToRad;
+
+const mat=new THREE.MeshStandardMaterial({color:0xb8b8b4,metalness:.6,roughness:.38});
+const mesh=(g,name)=>{const m=new THREE.Mesh(g,mat); if(name) m.name=name; return m;};
+const cyl=(rt,rb,h,seg=24)=>new THREE.CylinderGeometry(rt,rb,h,seg,1);
+const along=(m,ax)=>{ if(ax==='z') m.rotation.x=Math.PI/2; if(ax==='x') m.rotation.z=Math.PI/2; return m; };
+
+const vault=new THREE.Group(); vault.name='Vault';
+
+// ---------------- FRAME (static) ----------------
+const frame=new THREE.Group(); frame.name='Frame'; vault.add(frame);
+const DOORX=0.35, R=1.38;          // door centre x, opening radius
+// back slab with round opening
+const slab=new THREE.Shape(); slab.moveTo(-1.8,-1.8); slab.lineTo(1.8,-1.8); slab.lineTo(1.8,1.8); slab.lineTo(-1.8,1.8); slab.closePath();
+const hole=new THREE.Path(); hole.absarc(DOORX,0,R,0,Math.PI*2,true); slab.holes.push(hole);
+const slabG=new THREE.ExtrudeGeometry(slab,{depth:.6,bevelEnabled:false,curveSegments:64}); slabG.translate(0,0,-.6);
+frame.add(mesh(slabG,'FramePlate'));
+// mitred bezel: square frustum
+const bez=cyl(2.0*Math.SQRT2,1.8*Math.SQRT2,.3,4); bez.rotateY(Math.PI/4); bez.rotateX(-Math.PI/2); bez.translate(0,0,.15-.6+.6);
+const bezM=new THREE.Mesh(new THREE.CylinderGeometry(1.8*Math.SQRT2,2.0*Math.SQRT2,.3,4,1,true).rotateY(Math.PI/4).rotateX(Math.PI/2).translate(0,0,.15-.0),mat); bezM.name='Bezel'; bezM.position.z=-.15; frame.add(bezM);
+// outer sleeve
+const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(2.0*Math.SQRT2,2.0*Math.SQRT2,.9,4,2,true).rotateY(Math.PI/4).rotateX(Math.PI/2),mat); sleeve.position.z=-.45-.15; sleeve.name='Sleeve'; frame.add(sleeve);
+// opening collar
+const collar=new THREE.Mesh(new THREE.CylinderGeometry(R+.06,R+.06,.6,64,1,true),mat); along(collar,'z'); collar.position.set(DOORX,0,-.3); frame.add(collar);
+// rivets on bezel (rows of 5)
+const riv=cyl(.035,.045,.05,8);
+function rivetRow(x0,y0,dx,dy,n=5){for(let i=0;i<n;i++){const r=new THREE.Mesh(riv,mat);along(r,'z');r.position.set(x0+dx*i,y0+dy*i,.02);frame.add(r);}}
+for(const x of [-1.25,-0.15,0.95]){ rivetRow(x,1.9,.11,0); rivetRow(x,-1.9,.11,0); }
+for(const y of [1.25,0.05,-1.15]){ rivetRow(1.9,y,0,-.11); }
+// latch blocks: left (bolt bar) and two corners (diagonal arms)
+function latch(x,y,rot){ const g=new THREE.Group(); g.position.set(x,y,.18); g.rotation.z=rot;
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.46,.42,.16),mat); g.add(base);
+  for(const s of [-1,1]){ const cheek=new THREE.Mesh(new THREE.BoxGeometry(.46,.09,.3),mat); cheek.position.set(0,s*.16,.15); g.add(cheek);}
+  for(const sx of [-1,1]) for(const sy of [-1,1]){ const b=new THREE.Mesh(riv,mat); along(b,'z'); b.position.set(sx*.16,sy*.12,.1); g.add(b);}
+  frame.add(g); return g; }
+latch(-2.0,0,0);
+const cUp=new THREE.Vector2(1.55,1.5), cDn=new THREE.Vector2(1.55,-1.5);
+latch(cUp.x,cUp.y,Math.atan2(cUp.y,cUp.x-(-.35)));
+latch(cDn.x,cDn.y,Math.atan2(cDn.y,cDn.x-(-.35)));
+// frame-side hinge barrels
+for(const y of [1.25,-1.25]){ const h=new THREE.Mesh(cyl(.13,.13,.45,20),mat); h.position.set(-1.72,y+.24,.2); frame.add(h); }
+
+// ---------------- DOOR (pivots on hinge line) ----------------
+const HX=-1.72;
+const door=new THREE.Group(); door.name='Door'; door.position.set(HX,0,.2); vault.add(door);
+const body=new THREE.Group(); body.position.set(DOORX-HX,0,-.2); door.add(body);  // body local origin = door centre at z 0
+// stepped drum (lathe), profile radius vs depth
+const prof=[[0,.32],[1.18,.32],[1.22,.28],[1.3,.28],[1.3,.2],[1.36,.2],[1.36,-.05],[1.31,-.05],[1.31,-.2],[1.34,-.2],[1.34,-.42],[1.29,-.42],[1.29,-.62],[1.2,-.62],[1.2,-.66],[0,-.66]];
+const lath=new THREE.LatheGeometry(prof.map(([r,z])=>new THREE.Vector2(r,z)),64); lath.rotateX(Math.PI/2);
+// LatheGeometry revolves around y; after rotateX the profile's y (depth) maps to -z, flip
+body.add(mesh(lath,'DoorDrum'));
+// rim bolts on the front ring
+for(let i=0;i<28;i++){ const a=i/28*Math.PI*2; const b=new THREE.Mesh(cyl(.04,.05,.06,8),mat); along(b,'z'); b.position.set(Math.cos(a)*1.25,Math.sin(a)*1.25,.33); body.add(b);}
+// locking pins around the drum edge (visible when open)
+for(let i=0;i<16;i++){ const a=i/16*Math.PI*2; const p=new THREE.Mesh(cyl(.06,.06,.18,10),mat); p.position.set(Math.cos(a)*1.42,Math.sin(a)*1.42,-.12); p.rotation.z=a-Math.PI/2; body.add(p);}
+// back face: radial spokes + hub rings
+for(let i=0;i<24;i++){ const a=i/24*Math.PI*2; const s=new THREE.Mesh(new THREE.BoxGeometry(.9,.05,.05),mat); s.position.set(Math.cos(a)*.7,Math.sin(a)*.7,-.69); s.rotation.z=a; body.add(s);}
+for(const r of [.28,1.05]){ const t=new THREE.Mesh(new THREE.TorusGeometry(r,.05,8,64),mat); t.position.z=-.69; body.add(t);}
+const strap=new THREE.Mesh(new THREE.BoxGeometry(.32,2.3,.06),mat); strap.position.z=-.72; body.add(strap);
+// hinge arm plate (rounded C plate from hinge to drum)
+const cp=new THREE.Shape(); const pw=1.15, ph=2.9, rr=.22;
+cp.moveTo(-pw+rr,-ph/2); cp.lineTo(0,-ph/2); cp.lineTo(0,ph/2); cp.lineTo(-pw+rr,ph/2); cp.quadraticCurveTo(-pw,ph/2,-pw,ph/2-rr); cp.lineTo(-pw,-ph/2+rr); cp.quadraticCurveTo(-pw,-ph/2,-pw+rr,-ph/2);
+const win=new THREE.Path(); win.moveTo(-pw+.3,-.55); win.lineTo(-.25,-.55); win.lineTo(-.25,.55); win.lineTo(-pw+.3,.55); win.closePath(); cp.holes.push(win);
+const cpG=new THREE.ExtrudeGeometry(cp,{depth:.1,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:1,curveSegments:8});
+const plate=mesh(cpG,'HingePlate'); plate.position.set(-.45,0,.32); body.add(plate);
+// door-side hinge barrels
+for(const y of [1.25,-1.25]){ const h=new THREE.Mesh(cyl(.13,.13,.45,20),mat); h.position.set(HX-(DOORX-HX)*0+(-DOORX+HX)+0,0,0); h.position.set(HX-DOORX+0,y-.24,.2); body.add(h); }
+for(const y of [1.0,-1.0]){ const h=new THREE.Mesh(cyl(.12,.12,.5,20),mat); h.position.set(-.45,y,.48); body.add(h);}
+// pull handle (bent bar) right of small wheel
+const hp=new THREE.CatmullRomCurve3([new THREE.Vector3(.9,.38,.33),new THREE.Vector3(.98,.38,.52),new THREE.Vector3(1.0,.2,.56),new THREE.Vector3(1.0,-.2,.56),new THREE.Vector3(.98,-.38,.52),new THREE.Vector3(.9,-.38,.33)]);
+body.add(mesh(new THREE.TubeGeometry(hp,24,.035,8),'PullHandle'));
+
+// ---------------- WHEELS ----------------
+function wheel(name,Rw,n,handle){ const g=new THREE.Group(); g.name=name;
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(Rw,.045*Rw/.42,8,56),mat));
+  g.add(along(new THREE.Mesh(cyl(.09*Rw/.42,.09*Rw/.42,.14,20),mat),'z'));
+  for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+Math.PI/n*0;
+    const s=new THREE.Mesh(cyl(.022,.022,Rw,8),mat); s.rotation.z=a-Math.PI/2; s.position.set(Math.cos(a)*Rw/2,Math.sin(a)*Rw/2,0); g.add(s);
+    const h=new THREE.Mesh(cyl(.026,.026,handle,8),mat); h.rotation.z=a-Math.PI/2; h.position.set(Math.cos(a)*(Rw+handle/2),Math.sin(a)*(Rw+handle/2),0); g.add(h);
+    const k=new THREE.Mesh(cyl(.045,.045,.1,10),mat); k.rotation.z=a-Math.PI/2; k.position.set(Math.cos(a)*(Rw+handle),Math.sin(a)*(Rw+handle),0); g.add(k);
+  } return g; }
+const bigC=new THREE.Vector3(-.7,0,.75);
+const hubDrum=new THREE.Mesh(new THREE.CylinderGeometry(.34,.4,.42,40,2),mat); along(hubDrum,'z'); hubDrum.position.set(bigC.x,0,.53); body.add(hubDrum);
+const W1=wheel('WheelBig',.42,8,.3); W1.position.copy(bigC); W1.rotation.z=D(spin); body.add(W1);
+const axle=new THREE.Mesh(cyl(.05,.05,.3,12),mat); along(axle,'z'); axle.position.set(bigC.x,0,.85); body.add(axle);
+const W2=wheel('WheelSmall',.2,4,.16); W2.position.set(.45,0,.55); W2.rotation.z=D(-spin*1.7); body.add(W2);
+const hub2=new THREE.Mesh(cyl(.12,.14,.2,24),mat); along(hub2,'z'); hub2.position.set(.45,0,.43); body.add(hub2);
+
+// ---------------- BOLTS ----------------
+// slide toward the hub when retracted. Lengths reach into the frame latches when locked.
+const toLocal=(wx,wy)=>new THREE.Vector2(wx-DOORX,wy);
+function bar(name,from,to){ const v=new THREE.Vector2().subVectors(to,from); const L=v.length(); const g=new THREE.Group(); g.name=name;
+  g.position.set(from.x,from.y,.62); g.rotation.z=Math.atan2(v.y,v.x);
+  const rod=new THREE.Mesh(cyl(.05,.05,L,14),mat); rod.rotation.z=-Math.PI/2; rod.position.x=L/2; g.add(rod);
+  for(const t of [.35,.6,.85]){ const c=new THREE.Mesh(cyl(.07,.07,.08,14),mat); c.rotation.z=-Math.PI/2; c.position.x=L*t; g.add(c);}
+  const tip=new THREE.Mesh(new THREE.BoxGeometry(.24,.14,.12),mat); tip.position.x=L-.06; g.add(tip);
+  g.userData.dir=v.clone().normalize(); g.userData.home=g.position.clone();
+  const back=.36*retract; g.position.x-=g.userData.dir.x*back; g.position.y-=g.userData.dir.y*back;
+  body.add(g); return g; }
+const hub=toLocal(-.35,0); hub.set(bigC.x,0);
+bar('BoltBar',hub,toLocal(-2.0,0));
+bar('ArmUpper',hub,toLocal(cUp.x,cUp.y));
+bar('ArmLower',hub,toLocal(cDn.x,cDn.y));
+// guide straps over the arms
+for(const c of [cUp,cDn]){ const p=toLocal(c.x,c.y); const mid=new THREE.Vector2().lerpVectors(hub,p,.62);
+  const s=new THREE.Mesh(new THREE.BoxGeometry(.12,.26,.08),mat); s.position.set(mid.x,mid.y,.7); s.rotation.z=Math.atan2(p.y-hub.y,p.x-hub.x); body.add(s);}
+
+door.rotation.y=-D(open);
+const ex=+(q.get('explode')??0);
+if(ex){ door.position.z+=ex*1.4; W1.position.z+=ex*1.1; W2.position.z+=ex*1.0; hubDrum.position.z+=ex*.5; axle.position.z+=ex*1.1;
+  for(const n of ['BoltBar','ArmUpper','ArmLower']){ const o=body.getObjectByName(n); o.position.z+=ex*.75; } }
+
+// ---------------- render ----------------
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H); renderer.setPixelRatio(1); renderer.setClearColor(bg,q.get('clear')==='0'?0:1); document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.add(vault);
+vault.rotation.set(D(0),D(yaw),0);
+const cam=new THREE.PerspectiveCamera(24,W/H,.1,100);
+const p=D(pitch), Rr=15/zoom; cam.position.set(0,Math.sin(p)*Rr,Math.cos(p)*Rr); cam.lookAt(0,0,0);
+
+if(q.get('export')==='1'){
+  const ex=new GLTFExporter(); const buf=await ex.parseAsync(vault,{binary:true});
+  const b=new Uint8Array(buf); let s=''; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));
+  window.__glb=btoa(s);
+}
+if(solid){ scene.add(new THREE.AmbientLight(0xffffff,.7)); const dl=new THREE.DirectionalLight(0xffffff,2.4); dl.position.set(-4,5,6); scene.add(dl); }
+else {
+  const fill=new THREE.MeshBasicMaterial({color:bg,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const lineM=new THREE.LineBasicMaterial({color:ink,transparent:true,opacity:+(q.get('op')??1)});
+  const ms=[]; vault.traverse(o=>{ if(o.isMesh) ms.push(o); });
+  for(const m of ms){ m.material=fill; m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,1),lineM)); }
+}
+renderer.render(scene,cam);
+vault.updateMatrixWorld(true);
+const proj=(obj,lx,ly,lz)=>{ const v=new THREE.Vector3(lx,ly,lz); obj.localToWorld(v); v.project(cam); return [Math.round((v.x+1)/2*W),Math.round((1-v.y)/2*H)]; };
+window.__anchors={
+  dial: proj(W2,0,0,0), wheel: proj(W1,0,.42,0), wheelHub: proj(W1,0,0,0),
+  bolt: proj(body.getObjectByName('BoltBar'),1.2,0,0), arm: proj(body.getObjectByName('ArmUpper'),1.7,0,0),
+  armLow: proj(body.getObjectByName('ArmLower'),1.7,0,0),
+  frame: proj(frame,1.95,-1.6,.1), door: proj(body,1.36*Math.cos(-.6),1.36*Math.sin(-.6),.2)
+};
+window.__ready=true;
+</script></body></html>

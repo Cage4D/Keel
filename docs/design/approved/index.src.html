@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keel v2</title>
+<meta name="claude:search" content="A scrolling product page for Keel, a price guard for Stellar lending pools, told in acts around one wireframe bank-vault door. It opens on the 22 February attack, rewinds to explain the pool and the price check, replays the night, shows the door swinging open without Keel, and ends with two vaults side by side to try the attack. Scroll-driven 3D storytelling in the style of a sticky WebGL engine page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#dfd9d4;--fg:#1f1c19;--mu:#5c544d;--fl:#ff5a36}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--fg)}
+body{font:17px/1.55 Barlow,Helvetica,Arial,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stage{position:fixed;inset:0;z-index:0}
+#stage canvas{display:block;width:100%;height:100%}
+#tags{position:fixed;inset:0;z-index:2;pointer-events:none;color:var(--fg)}
+#tags svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tag{position:absolute;width:240px;font-size:14px;line-height:1.35;opacity:0;background:var(--bg);padding:6px 9px;border-radius:2px}
+.tag.l{text-align:right}
+.tag b{display:block;font-weight:600;font-size:15px}
+.tag span{display:block;color:var(--mu)}
+#load{position:fixed;left:24px;bottom:20px;font:12px 'JetBrains Mono',monospace;color:var(--mu);z-index:3}
+nav{position:fixed;top:0;left:0;right:0;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,6vw,88px);z-index:5}
+nav b{font-weight:800;font-size:22px}
+nav ul{display:flex;gap:32px;list-style:none;font-size:15px;color:var(--mu);align-items:center}
+nav a{color:inherit;text-decoration:none}
+.btn{border:1px solid currentColor;background:none;color:inherit;padding:12px 18px;border-radius:2px;font:600 15px Barlow,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+main{position:relative;z-index:1}
+section{position:relative;padding:0 clamp(20px,6vw,88px)}
+.box{position:sticky;top:24vh;max-width:470px;background:color-mix(in srgb,var(--bg) 86%,transparent);padding:22px 24px;margin-left:-24px;border-radius:2px}
+.r .box{margin-left:auto;margin-right:-24px}
+.act{font-size:14px;color:var(--mu);margin-bottom:14px}
+h1{font-size:clamp(48px,5.3vw,78px);line-height:.92;font-weight:700;letter-spacing:-.015em}
+h2{font-size:clamp(32px,3.6vw,52px);line-height:.96;font-weight:700;letter-spacing:-.01em}
+p{margin-top:16px;opacity:.88}
+.s{font-size:13px;color:var(--mu);opacity:1}
+.cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.panel{margin-top:22px;border-top:1px solid color-mix(in srgb,var(--fg) 25%,transparent)}
+.row{display:grid;grid-template-columns:1fr auto;gap:12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 15%,transparent);align-items:baseline}
+.row span{color:var(--mu);font-size:14px}
+.row b{font:600 22px 'JetBrains Mono',monospace}
+.big{font:600 clamp(40px,4.4vw,64px)/1 'JetBrains Mono',monospace;margin-top:18px;letter-spacing:-.03em}
+.chart{margin-top:18px}.chart svg{width:100%;height:auto;display:block}
+.n{font-size:clamp(64px,7.2vw,104px);font-weight:700;letter-spacing:-.035em;line-height:.85}
+.ev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px;max-width:1200px}
+.mono{font-family:'JetBrains Mono',monospace}
+.demo{position:sticky;top:0;height:100vh;padding-top:96px;display:flex;flex-direction:column}
+.demo .top{display:flex;justify-content:space-between;gap:40px;align-items:flex-end}
+.demo .top>div:first-child{max-width:620px}
+.pools{margin-top:auto;margin-bottom:26px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--fg) 18%,transparent);display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.pool b{display:block;font-size:17px}
+.pool .st{font:600 18px 'JetBrains Mono',monospace;margin-top:6px}
+.pool .st.bad{color:var(--fl)}
+footer{position:relative;z-index:3;background:#dfd9d4;color:#1f1c19;border-top:1px solid #bdb5ad;padding:56px clamp(20px,6vw,88px) 64px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px;font-size:14px}
+footer h4{font-weight:600;margin-bottom:10px} footer li{list-style:none;margin:6px 0;color:#5c544d}
+.keys{display:none;list-style:none;margin-top:16px;counter-reset:k}
+.keys li{counter-increment:k;display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:14px;line-height:1.35;margin-top:10px}
+.keys li::before{content:counter(k);width:22px;height:22px;border-radius:50%;background:var(--fg);color:var(--bg);font:600 12px/22px 'JetBrains Mono',monospace;text-align:center}
+.keys b{display:block} .keys span{color:var(--mu)}
+@media(max-width:800px){.keys{display:block}
+main{z-index:3}#tags{z-index:2}
+h1{font-size:38px}h2{font-size:27px}p{font-size:15px;margin-top:10px}
+.box{position:sticky;top:50vh;margin:0 -20px;padding:16px 20px 22px;max-width:none;background:var(--bg);border-top:1px solid color-mix(in srgb,var(--fg) 15%,transparent)}
+.r .box{margin:0 -20px}
+section[data-key=hero],section[data-key=close]{align-items:flex-end!important;padding-bottom:5vh}
+section[data-key=hero]>div,section[data-key=close]>div{background:var(--bg);margin:0 -20px!important;padding:16px 20px;max-width:none!important}
+section[data-key=evidence] .ev{gap:20px}
+.demo{padding-top:80px}.demo .top p{display:none}.demo .top .cta{margin-top:12px}.demo .btn{padding:9px 12px;font-size:14px}
+.pools{gap:16px}.pool .st{font-size:14px}.ev{grid-template-columns:1fr}footer{grid-template-columns:1fr 1fr}.tag{display:none}.demo .top{flex-direction:column;align-items:flex-start}}
+</style></head>
+<body>
+<nav><b>Keel</b><ul><li><a href="#replay">Replay</a></li><li>Docs</li><li><a class="btn pri" href="#try">Try the attack</a></li></ul></nav>
+<div id="stage"></div>
+<div id="tags"><svg id="lines"></svg></div>
+<div id="load">loading the vault…</div>
+<main>
+<section data-key="hero" style="height:100vh;display:flex;align-items:center"><div style="max-width:500px">
+<p class="s" style="margin:0 0 20px">Built for Stellar Hacks: Full Orbit. For Blend lending pools that accept tokenized treasuries.</p>
+<h1>Keel keeps a bond's price close to what it's worth.</h1>
+<p>Keel is a price source for lending pools. It checks USTRY's market price against what the bond is actually worth, published by its issuer. If the two are more than 3% apart, Keel gives the pool no price, so nobody can borrow against a fake one.</p>
+<div class="cta"><a class="btn pri" href="#try">Try the attack</a><a class="btn" href="#incident">See what happened on 22 Feb</a></div></div></section>
+
+<!-- ACT I -->
+<section id="incident" data-key="incident" style="height:150vh"><div class="box"><h2>A $5 trade. A $10.97M loss.</h2>
+<p>On 22 February 2026, one tiny trade made USTRY appear worth 100 times more than it really was, and a Blend pool that trusted that price lost $10.97M.</p>
+<p>This is the story of that night, and of the lock that would have held.</p></div></section>
+
+<!-- ACT II -->
+<section data-key="rewind" style="height:140vh"><div class="box"><div class="act">Rewind</div><h2>First, understand the pool.</h2>
+<p>A Blend lending pool holds USDC deposited by lenders. Borrowers can take USDC from that pool by locking up collateral worth more than the amount they borrow.</p>
+<p>In our demonstration, Ada deposits 13,003 Demo USTRY and asks to borrow USDC. USTRY is Etherfuse's token for US Treasury bills on Stellar.</p></div></section>
+
+<section class="r" data-key="check" style="height:170vh"><div class="box"><h2>Before the pool lends, it needs a trustworthy price.</h2>
+<p>How much Ada can borrow depends on what her collateral is worth. Keel compares USTRY's market price with its Net Asset Value (NAV): what the underlying bond is worth, as published by its issuer. If the difference exceeds 3%, Keel gives the pool no price.</p>
+<div class="panel"><div class="row"><span>Last market price</span><b>—</b></div><div class="row"><span>Actual worth (NAV), Etherfuse</span><b>$1.0845</b></div><div class="row"><span>Keel's verdict</span><b>—</b></div></div>
+<p class="s">The market price and verdict come from the live feed once deployed. NAV observed 23 Dec 2026, 15:50 UTC.</p></div></section>
+
+<section data-key="thirty" style="height:180vh"><div class="box"><h2>Protection shouldn't mean rejecting everything.</h2>
+<p>Before the attack, USTRY traded normally. We replay every USTRY trade from 23 January through 21 February 2026, applying the same 3% rule.</p>
+<div class="big">— of —</div><p class="s" style="margin-top:8px">honest trades refused, 23 Jan to 21 Feb 2026. The count appears once the replay runs on the real trade history.</p></div></section>
+
+<section class="r" id="replay" data-key="replay" style="height:200vh"><div class="box" style="max-width:560px"><h2>Now rewind to the night of the attack.</h2>
+<p>On 22 February 2026, the USTRY/USDC market was extremely thin, with less than $1 of volume an hour. A roughly $5 trade was enough to push the apparent price from about $1.06 to $107. Watch what happens when Keel applies the same rule.</p>
+<div class="chart">%%CHART%%</div><p class="s">Shape drawn from published figures. The trade-by-trade line replaces it once the replay runs.</p>
+<div class="cta"><button class="btn pri" id="play">Play the replay</button></div></div></section>
+
+<!-- ACT III -->
+<section data-key="attack" class="r" style="height:230vh"><div class="box"><div class="act">00:25 UTC</div><h2>The price goes to $107.</h2>
+<p>One roughly $5 trade in a market with less than $1 of volume an hour pushes USTRY to about $107. On paper, 13,003 USTRY is suddenly worth about $1.39 million.</p>
+<p>Keel sees a price roughly 100 times above what the bond is actually worth. It refuses to provide a price. The wheel spins. The door doesn't move.</p></div></section>
+
+<section data-key="nokeel" style="height:240vh"><div class="box"><h2>What happens when the pool trusts the price anyway?</h2>
+<p>The YieldBlox DAO pool on Blend v2 accepted the manipulated market price. Against about $13,800 of USTRY, the attacker borrowed 1,000,196.70 USDC plus XLM. In total, $10.97 million left the pool.</p>
+<p>Blend's contracts had zero bugs. The problem was the price source the pool trusted.</p></div></section>
+
+<section data-key="counter" style="height:170vh"><div class="box"><h2>The same collateral could mean two very different things.</h2>
+<p>Ada deposits 13,003 USTRY into our demonstration pool. At the real price, her collateral is worth $14,102, giving her a borrowing limit of $10,577.</p>
+<p>At the manipulated price, the same collateral would appear worth $1,391,321, raising the borrowing limit to $1,043,491.</p>
+<p>Nothing about the collateral changed. Only the price did.</p></div></section>
+
+<section id="try" data-key="try" style="height:220vh"><div class="demo">
+<div class="top"><div><h2>Same borrower. Same collateral. Different protection.</h2>
+<p>Two pools on Stellar testnet. Both hold 1,050,000 USDC, with the same borrower, Ada, and the same 13,003 USTRY. Pool A takes the last trade as its price. Pool B asks Keel. Push the price to $107 and see what happens.</p></div>
+<div class="cta" style="flex:none"><button class="btn pri" id="push">Push the price to $107</button><button class="btn" id="borrow" disabled>Borrow like the attacker</button><button class="btn" id="reset">Reset</button></div></div>
+<div class="pools"><div class="pool"><b>Pool A, without Keel</b><span class="s">Takes the last trade as its price.</span><div class="st" id="stA">$1.0845, door closed</div></div>
+<div class="pool" style="text-align:right"><b>Pool B, with Keel</b><span class="s">Checks the market price against NAV.</span><div class="st" id="stB">$1.0845, door closed</div></div></div>
+<p class="s" style="margin:0 0 20px">Prototype: these buttons animate only. In the build they send testnet transactions from our demo accounts, and the vaults follow the real pool state.</p>
+</div></section>
+
+<!-- ACT IV -->
+<section data-key="evidence" style="height:110vh;display:flex;align-items:center"><div style="width:100%"><h2 style="margin-bottom:40px">The numbers speak for themselves.</h2><div class="ev">
+<div><div class="n">$10.97M</div><p>left the pool.</p><p class="s">rekt.news</p></div>
+<div><div class="n">$5</div><p>trade set the fake price.</p><p class="s">QuillAudits</p></div>
+<div><div class="n">0</div><p>bugs in Blend's contracts.</p><p class="s">BlockSec</p></div></div></div></section>
+
+<section class="r" data-key="close" style="height:100vh;display:flex;align-items:center"><div style="margin-left:auto;max-width:520px"><h2>Don't let a fake price decide what your pool lends.</h2>
+<p>Keel helps lending pools that accept tokenized treasuries keep collateral prices close to what the underlying bond is actually worth. A price more than 3% away from NAV gets no price.</p>
+<div class="cta"><a class="btn pri" href="#">Read the guide</a><a class="btn" href="#">View on GitHub</a></div>
+<div class="mono s" style="margin-top:28px;display:grid;grid-template-columns:auto 1fr;gap:6px 20px"><span>Keel</span><span>appears after deploy</span><span>NAV store</span><span>appears after deploy</span><span>Network</span><span>Stellar testnet</span></div></div></section>
+</main>
+<footer><div><b style="font-size:22px">Keel</b><p class="s" style="margin-top:12px;max-width:340px">Lending pools that accept tokenized treasuries can't be drained by a fake price, because the price never strays far from what the bond is actually worth.</p></div>
+<div><h4>Product</h4><ul><li>Replay</li><li>Two pools</li><li>Docs</li></ul></div><div><h4>Sources</h4><ul><li>Etherfuse</li><li>Stellar DEX via Horizon</li><li>Blend</li></ul></div><div><h4>Code</h4><ul><li>GitHub</li><li>Contracts</li><li>Built by Cage4D</li></ul></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+{
+gsap.registerPlugin(ScrollTrigger);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LIGHT='#dfd9d4', DARK='#151514', LINE='#5c544d', PALE='#d9d2c8', PALEOR='#e8a184', FL='#ff5a36', INK='#1f1c19', TXT='#ecebe6';
+const D=THREE.MathUtils.degToRad;
+let lenis=null;
+if(!reduce){ lenis=new Lenis({autoRaf:false,anchors:true}); lenis.on('scroll',ScrollTrigger.update); gsap.ticker.add(t=>lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0); }
+
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(24,1,.05,200);
+let W=1,H=1; function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();}
+resize();
+
+// ---------- load ----------
+const load=document.getElementById('load');
+const res=await fetch('keel-vault.glb'); const total=+res.headers.get('content-length')||0; const rd=res.body.getReader(); const chunks=[]; let got=0;
+for(;;){const{done,value}=await rd.read(); if(done)break; chunks.push(value); got+=value.length; load.textContent=total?`loading the vault ${Math.round(got/total*100)}%`:`loading the vault ${(got/1e6).toFixed(1)} MB`;}
+const gltf=await new GLTFLoader().parseAsync(await new Blob(chunks).arrayBuffer(),''); load.remove();
+const pristine=gltf.scene;
+
+// one vault instance: parts, its own materials, an apply() for a pose
+function makeVault(src){
+  const root=src.clone(true); const rig=new THREE.Group(); rig.add(root); scene.add(rig);
+  const N=n=>root.getObjectByName(n);
+  const v={rig,root,door:N('Door'),wBig:N('WheelBig'),wSmall:N('WheelSmall'),drum:N('DoorDrum'),frame:N('Frame'),bolts:['BoltBar','ArmUpper','ArmLower'].map(N)};
+  v.bolts.forEach(b=>{b.userData.home=b.position.clone(); b.userData.dir=new THREE.Vector2(Math.cos(b.rotation.z),Math.sin(b.rotation.z));});
+  v.fill=new THREE.MeshBasicMaterial({color:LIGHT,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,transparent:true});
+  v.line=new THREE.LineBasicMaterial({color:LINE,transparent:true,opacity:.85});
+  v.bFill=v.fill.clone(); v.bLine=v.line.clone();
+  const inBolt=o=>{for(let p=o;p;p=p.parent) if(v.bolts.includes(p)) return true; return false;};
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(4,4),v.fill); back.position.z=-1.05; back.name='BackPanel'; v.frame.add(back);
+  const inset=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),v.fill); inset.position.z=-1.07; v.frame.add(inset);
+  const ms=[]; root.traverse(o=>{if(o.isMesh)ms.push(o);});
+  for(const m of ms){const b=inBolt(m); m.material=b?v.bFill:v.fill; m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry,1),b?v.bLine:v.line));}
+  const c=new THREE.Color(), c2=new THREE.Color();
+  v.apply=(p)=>{ v.door.rotation.y=-D(p.door); v.wBig.rotation.z=D(p.wheel); v.wSmall.rotation.z=D(p.small);
+    for(const b of v.bolts){const u=b.userData; b.position.set(u.home.x-u.dir.x*.36*p.retract,u.home.y-u.dir.y*.36*p.retract,u.home.z);}
+    const vis=p.vis??1; v.rig.visible=vis>.01;
+    v.fill.opacity=vis; v.fill.depthWrite=vis>.99; v.line.opacity=.85*vis;
+    v.bFill.opacity=vis*p.bolts; v.bFill.depthWrite=vis*p.bolts>.99; v.bLine.opacity=.85*vis*p.bolts; v.bFill.visible=v.bLine.visible=vis*p.bolts>.01;
+    c.set(p.ink); c2.set(FL); c.lerp(c2,p.flash||0); v.line.color.copy(c); v.bLine.color.copy(c);
+    c.set(p.ground); v.fill.color.copy(c); v.bFill.color.copy(c); };
+  return v;
+}
+const B=makeVault(pristine);          // the persistent vault (Pool B in the demo)
+const A=makeVault(pristine);          // the second instance, only in the two-pool demo
+B.root.updateMatrixWorld(true);
+const P=o=>o.getWorldPosition(new THREE.Vector3());
+const T={C:new THREE.Vector3(0,0,0), small:P(B.wSmall), wheel:P(B.wBig), bolts:new THREE.Vector3(-.4,0,.5), open:new THREE.Vector3(.35,0,-.2),
+  attack:new THREE.Vector3(0,0,0).lerp(P(B.wSmall),.3), thirty:new THREE.Vector3(.1,0,.4), pair:new THREE.Vector3(0,1.3,0)};
+
+// ---------- scroll state ----------
+const S={pf:1,my:.22,az:22,el:6,tx:0,ty:0,tz:0,dist:14.5,shift:.2,door:0,wheel:0,small:0,retract:1,bolts:1,shake:0,ink:LINE,ground:LIGHT,fg:INK,vx:0,twin:0};
+const DA={door:0,wheel:0,small:0,retract:0,bolts:0,flash:0}, DB={door:0,wheel:0,small:0,retract:0,bolts:1,flash:0};   // demo button offsets
+
+// labels: which vault, which part, a point on that part, screen spot, side, text
+const DOORP=[0.62,-0.72,0.33];   // a point on the round door's front face
+const TAGS={
+ door:   {v:B,o:'drum', p:DOORP,      dx:170, dy:120, t:'<b>Lenders\' money</b><span>The USDC deposited by lenders sits behind this door.</span>'},
+ wheel:  {v:B,o:'wBig', p:[0,.42,0],  dx:-190,dy:-120,t:'<b>A loan request</b><span>Turning the wheel asks to borrow against collateral.</span>'},
+ price:  {v:B,o:'wSmall',p:[0,0,0],   dx:-190,dy:-140,t:'<b>The price</b><span>What the pool is told USTRY is worth.</span>'},
+ lock:   {v:B,o:'arm0', p:[2.2,0,0],  dx:170, dy:-110,t:'<b>Keel\'s lock</b><span>Slides back only when the price is within 3% of what the bond is worth.</span>'},
+ tick:   {v:B,o:'wSmall',p:[0,0,0],   dx:190, dy:-150,t:'<b>Each trade</b><span>Every tick is one USTRY trade, checked by the same rule.</span>'},
+ lockT:  {v:B,o:'arm0', p:[2.2,0,0],  dx:150, dy:50, t:'<b>Keel\'s lock</b><span>Opens for every honest price, then locks again.</span>'},
+ priceR: {v:B,o:'wSmall',p:[0,0,0],   dx:-200,dy:-150,t:'<b>The price</b><span>Follows the market through the night.</span>'},
+ priceA: {v:B,o:'wSmall',p:[0,0,0],   dx:190, dy:-150,t:'<b>The price</b><span style="color:var(--fl)">$107, about 100× what the bond is worth.</span>'},
+ lockA:  {v:B,o:'arm1', p:[2.2,0,0],  dx:170, dy:110, t:'<b>Keel\'s lock</b><span>Holds. Keel gives the pool no price.</span>'},
+ latch:  {v:B,o:'frame',p:[1.55,1.5,.3],dx:150,dy:-90,t:'<b>No lock</b><span>Without Keel nothing checks the price, so nothing holds the door.</span>'},
+ doorN:  {v:B,o:'frame',p:[1.6,-.45,0], dx:150, dy:150, t:'<b>Lenders\' money</b><span>Gone: 1,000,196.70 USDC borrowed against about $13,800 of USTRY.</span>'},
+ aNo:    {v:A,o:'frame',p:[1.55,1.5,.3],dx:110,dy:-45,t:'<b>No lock</b><span>Pool A takes any price it\'s given.</span>'},
+ bLock:  {v:B,o:'arm0', p:[2.2,0,0],  dx:100, dy:-40, t:'<b>Keel\'s lock</b><span>Pool B opens only for a price within 3% of what the bond is worth.</span>'},
+ doorC:  {v:B,o:'drum', p:DOORP,      dx:170, dy:120, t:'<b>Lenders\' money</b><span>How much can leave depends on the price the pool trusts.</span>'}
+};
+const part=(v,o)=>({frame:v.frame,drum:v.drum,wBig:v.wBig,wSmall:v.wSmall,bar:v.bolts[0],arm0:v.bolts[1],arm1:v.bolts[2]})[o];
+const svg=document.getElementById('lines'), tagsEl=document.getElementById('tags');
+const mk=(n,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n); for(const k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e;};
+for(const [k,t] of Object.entries(TAGS)){ S['L_'+k]=0; t.obj=part(t.v,t.o);
+  t.side=t.dx<0?'l':'r'; t.el=document.createElement('div'); t.el.className='tag '+t.side; t.el.innerHTML=t.t; tagsEl.appendChild(t.el);
+  t.pl=mk('polyline',{fill:'none',stroke:'currentColor','stroke-width':1}); t.dot=mk('circle',{r:3.5,fill:'currentColor'}); t.ring=mk('circle',{r:9,fill:'none',stroke:'currentColor'});
+  t.badge=mk('circle',{r:11,fill:'currentColor'}); t.badgeN=mk('text',{'text-anchor':'middle','dominant-baseline':'central','font-size':12,'font-weight':600,fill:'var(--bg)','font-family':'JetBrains Mono,monospace'}); }
+
+// ---------- camera keys (from the storyboard) ----------
+const G=(g,i,f)=>({ground:g,ink:i,fg:f});
+const KEYS={
+ hero:    {az:22, el:6, at:'C',     dist:14.5,shift:.2,  ...G(LIGHT,LINE,INK)},
+ incident:{az:-12,el:5, at:'C',     dist:13,  shift:.22, ...G(DARK,PALEOR,TXT)},
+ rewind:  {az:-10,el:4, at:'C',     dist:13.5,shift:.2,  ...G(LIGHT,LINE,INK), pose:{door:0,retract:0,bolts:1,small:0}, tags:['door','wheel']},
+ check:   {az:26, el:6, at:'small', dist:7.6, shift:-.2, ...G(LIGHT,LINE,INK), tags:[['price',0,.33],['lock',.42,.95]]},
+ thirty:  {az:-20,el:9, at:'thirty',dist:9,   shift:.2,  ...G(LIGHT,LINE,INK), tags:['tick','lockT']},
+ replay:  {az:18, el:4, at:'small', dist:9.5, shift:-.2, ...G(DARK,PALEOR,TXT), tags:['priceR']},
+ attack:  {az:-12,el:3, at:'attack',dist:12.5,shift:-.2, ...G(DARK,FL,TXT),    tags:['priceA','lockA']},
+ nokeel:  {az:40, el:8, at:'open',  dist:12,  shift:.2,  ...G(DARK,PALE,TXT),  tags:['latch','doorN']},
+ counter: {az:-15,el:6, at:'C',     dist:12,  shift:.2,  ...G(LIGHT,LINE,INK), pose:{door:0,retract:0,bolts:1,small:0,wheel:0}, tags:['doorC']},
+ try:     {pf:1.5,my:-.04,az:-6, el:4, at:'pair',  dist:27,  shift:0,   ...G(LIGHT,LINE,INK), extra:{vx:2.7,twin:1}, tags:['aNo','bLock']},
+ evidence:{az:75, el:8, at:'C',     dist:13,  shift:.62, ...G(DARK,PALE,TXT),  extra:{vx:0,twin:0}},
+ close:   {az:-360,el:5, at:'C',     dist:13,  shift:-.22,...G(LIGHT,LINE,INK), pose:{door:0,retract:0,bolts:1,small:0,wheel:0}}
+};
+const camOf=k=>({pf:k.pf??1,my:k.my??.22,az:k.az,el:k.el,tx:T[k.at].x,ty:T[k.at].y,tz:T[k.at].z,dist:k.dist,shift:k.shift,ink:k.ink,ground:k.ground,fg:k.fg,...(k.pose||{}),...(k.extra||{})});
+
+// part moves inside a section (a = section top, b = its scroll length beyond one screen)
+const MOVES={
+ incident:(tl,a,b)=>{tl.to(S,{small:'+=900',duration:b*.45,ease:'power2.out'},a).to(S,{wheel:-25,duration:b*.12},a+b*.3).to(S,{wheel:0,duration:b*.2,ease:'back.out(3)'},a+b*.42)
+                    .to(S,{shake:1,duration:b*.05},a+b*.4).to(S,{shake:0,duration:b*.25},a+b*.45);},
+ rewind:(tl,a,b)=>tl.to(S,{wheel:-90,duration:b*.7,ease:'power1.inOut'},a),
+ check: (tl,a,b)=>{tl.to(S,{small:120,duration:b*.35,ease:'power1.inOut'},a)
+                    .to(S,{az:-30,el:10,tx:T.bolts.x,ty:T.bolts.y,tz:T.bolts.z,dist:10.5,duration:b*.25,ease:'power2.inOut'},a+b*.35)
+                    ;},
+ thirty:(tl,a,b)=>{ for(let i=0;i<10;i++){ const t0=a+b*(i/10); tl.to(S,{small:`+=36`,retract:.75,duration:b*.035},t0).to(S,{retract:0,duration:b*.035},t0+b*.05); } },
+ replay:(tl,a,b)=>{tl.to(S,{small:'+=60',duration:b*.5},a).to(S,{small:'+=540',duration:b*.4,ease:'power3.in'},a+b*.5).to(S,{dist:8.5,duration:b*.9},a);},
+ attack:(tl,a,b)=>{tl.to(S,{small:'+=1080',duration:b*.3,ease:'power2.out'},a).to(S,{wheel:-720,duration:b*.45,ease:'power1.in'},a+b*.25)
+                    .to(S,{shake:1,duration:b*.08},a+b*.3).to(S,{shake:0,duration:b*.3},a+b*.6);},
+ nokeel:(tl,a,b)=>{tl.to(S,{retract:1,duration:b*.2},a).to(S,{bolts:0,duration:b*.15},a+b*.15).to(S,{wheel:'-=1080',duration:b*.3},a+b*.15)
+                    .to(S,{door:105,duration:b*.45,ease:'power2.inOut'},a+b*.35).to(S,{dist:10.5,duration:b*.5},a+b*.4);}
+};
+
+function build(){
+  ScrollTrigger.getAll().forEach(t=>t.kill());
+  const Hh=innerHeight, tl=gsap.timeline({paused:true,defaults:{ease:'none'}});
+  const secs=[...document.querySelectorAll('[data-key]')];
+  secs.forEach((sec,i)=>{ const key=sec.dataset.key, k=KEYS[key], top=sec.offsetTop, h=sec.offsetHeight, dwell=Math.max(1,h-Hh);
+    if(i>0) tl.to(S,{...camOf(k),duration:Hh*.9,ease:'power2.inOut'},Math.max(0,top-Hh*.95));
+    if(MOVES[key]) MOVES[key](tl,top,dwell);
+    for(const t of (k.tags||[])){ const [id,f0,f1]=Array.isArray(t)?t:[t,null,null];
+      const tin=top+dwell*(f0??.04), tout=top+dwell*(f1??.9);
+      tl.to(S,{['L_'+id]:1,duration:Math.min(Hh*.18,dwell*.12)},tin); tl.to(S,{['L_'+id]:0,duration:Math.min(Hh*.12,dwell*.08)},tout); }
+  });
+  tl.to({}, {duration:0}, document.documentElement.scrollHeight-Hh);
+  ScrollTrigger.create({animation:tl,start:0,end:'max',scrub:reduce?true:1});
+}
+// phone: numbered list of the section's labels, inside its text box
+for(const sec of document.querySelectorAll('[data-key]')){ const k=KEYS[sec.dataset.key], box=sec.querySelector('.box'); if(!k||!k.tags||!box) continue;
+  const ol=document.createElement('ol'); ol.className='keys';
+  k.tags.forEach((x,i)=>{ const id=Array.isArray(x)?x[0]:x; TAGS[id].num=i+1; const li=document.createElement('li'); li.innerHTML='<div>'+TAGS[id].t+'</div>'; ol.appendChild(li); });
+  box.appendChild(ol); }
+const phone=()=>innerWidth<=800;
+await document.fonts.ready; build();
+addEventListener('resize',()=>{resize();build();ScrollTrigger.refresh();});
+
+// load: the vault locks (bolts slide home, wheel settles)
+if(!reduce) gsap.fromTo(S,{retract:1,wheel:160},{retract:0,wheel:0,duration:2.2,ease:'power3.out',delay:.3}); else S.retract=0;
+
+// replay button: scroll through the replay section
+document.getElementById('play').addEventListener('click',()=>{ const s=document.getElementById('replay'); const end=s.offsetTop+s.offsetHeight-innerHeight;
+  if(lenis) lenis.scrollTo(end,{duration:7,easing:t=>t}); else scrollTo(0,end); });
+
+// two-pool demo buttons (animation only in this prototype)
+const stA=document.getElementById('stA'), stB=document.getElementById('stB'), push=document.getElementById('push'), borrow=document.getElementById('borrow');
+push.addEventListener('click',()=>{ push.disabled=true; borrow.disabled=false;
+  const t=gsap.timeline();
+  t.to([DA,DB],{small:'+=1080',duration:1.2,ease:'power2.out'},0).to([DA,DB],{flash:1,duration:.2},0).to([DA,DB],{flash:0,duration:.8},1.1)
+   .to(DA,{wheel:-270,duration:1,ease:'power2.inOut'},.9)
+   .to(DB,{wheel:-30,duration:.25},.9).to(DB,{wheel:0,duration:.6,ease:'back.out(3)'},1.15);
+  stA.textContent='$107 accepted, nothing holds the door'; stA.className='st bad'; stB.textContent='$107 rejected, lock holds'; stB.className='st'; });
+borrow.addEventListener('click',()=>{ borrow.disabled=true; gsap.to(DA,{door:105,duration:1.6,ease:'power2.inOut'});
+  stA.textContent='door open: lent against $107'; stB.textContent='no price, nothing lent'; });
+document.getElementById('reset').addEventListener('click',()=>{ push.disabled=false; borrow.disabled=true;
+  gsap.to([DA,DB],{door:0,wheel:0,small:0,retract:0,flash:0,duration:1,ease:'power2.inOut'});
+  stA.textContent=stB.textContent='$1.0845, door closed'; stA.className=stB.className='st'; });
+
+// ---------- frame loop ----------
+const tmp=new THREE.Vector3();
+A.rig.position.set(-2.7,0,0);
+gsap.ticker.add(time=>{
+  const sway=reduce?0:Math.sin(time*.5)*1.2, az=D(S.az+sway), el=D(S.el);
+  cam.position.set(S.tx+S.dist*Math.sin(az)*Math.cos(el), S.ty+S.dist*Math.sin(el), S.tz+S.dist*Math.cos(az)*Math.cos(el));
+  const fit=phone()&&W<H?Math.min(2.2,.75/(W/H))*S.pf:1;
+  if(fit>1){ cam.position.set(S.tx+S.dist*fit*Math.sin(az)*Math.cos(el), S.ty+S.dist*fit*Math.sin(el), S.tz+S.dist*fit*Math.cos(az)*Math.cos(el)); }
+  cam.lookAt(S.tx,S.ty,S.tz); if(phone()) cam.setViewOffset(W,H,0,H*S.my,W,H); else cam.setViewOffset(W,H,-S.shift*W,0,W,H);
+  const j=S.shake*.05; B.rig.position.set(S.vx+(Math.random()-.5)*j,(Math.random()-.5)*j,0);
+  B.apply({door:S.door+DB.door,wheel:S.wheel+DB.wheel,small:S.small+DB.small,retract:Math.min(1,S.retract+DB.retract),bolts:S.bolts*DB.bolts,ink:S.ink,ground:S.ground,flash:DB.flash});
+  A.apply({door:DA.door,wheel:DA.wheel,small:DA.small,retract:DA.retract,bolts:DA.bolts,ink:S.ink,ground:S.ground,flash:DA.flash,vis:S.twin});
+  renderer.setClearColor(S.ground,1);
+  const rs=document.documentElement.style; rs.setProperty('--bg',S.ground); rs.setProperty('--fg',S.fg); rs.setProperty('--mu',S.ground===LIGHT?'#5c544d':'#a29b92');
+  renderer.render(scene,cam);
+  for(const [k,t] of Object.entries(TAGS)){ const op=S['L_'+k]*(t.v===A?Math.min(1,S.twin*1.2):1);
+    if(op<.01){t.el.style.opacity=0;t.pl.style.display=t.dot.style.display=t.ring.style.display=t.badge.style.display=t.badgeN.style.display='none';continue;}
+    tmp.set(...t.p); t.obj.localToWorld(tmp); tmp.project(cam);
+    const ax=(tmp.x+1)/2*W, ay=(1-tmp.y)/2*H;
+    const onScreen=tmp.z<1&&ax>8&&ax<W-8&&ay>80&&ay<H-8;
+    if(!onScreen){t.el.style.opacity=0;t.pl.style.display=t.dot.style.display=t.ring.style.display=t.badge.style.display=t.badgeN.style.display='none';continue;}
+    if(phone()){ t.el.style.opacity=0; t.pl.style.display=t.dot.style.display=t.ring.style.display='none';
+      if(t.num){ t.badge.style.display=t.badgeN.style.display=''; for(const c of [t.badge]){c.setAttribute('cx',ax);c.setAttribute('cy',ay);}
+        t.badgeN.setAttribute('x',ax); t.badgeN.setAttribute('y',ay); t.badgeN.textContent=t.num; t.badge.style.opacity=t.badgeN.style.opacity=Math.min(1,op*1.5);} continue; }
+    t.badge.style.display=t.badgeN.style.display='none';
+    let lx=ax+t.dx, ly=ay+t.dy; lx=Math.max(t.side==='l'?256:16,Math.min(W-(t.side==='r'?256:16),lx)); ly=Math.max(96,Math.min(H-80,ly));
+    const kx=lx-(t.side==='r'?22:-22), ex=lx-(t.side==='r'?6:-6);
+    t.pl.setAttribute('points',`${ax},${ay} ${kx},${ly} ${ex},${ly}`);
+    const len=Math.hypot(kx-ax,ly-ay)+Math.abs(ex-kx); t.pl.style.strokeDasharray=len; t.pl.style.strokeDashoffset=len*(1-Math.min(1,op*1.4));
+    for(const c of [t.dot,t.ring]){c.setAttribute('cx',ax);c.setAttribute('cy',ay);c.style.opacity=Math.min(1,op*2);}
+    t.pl.style.display=t.dot.style.display=t.ring.style.display='';
+    t.el.style.opacity=Math.max(0,(op-.4)/.6); t.el.style.top=(ly-14)+'px'; t.el.style.left=(t.side==='r'?lx:lx-240)+'px';
+  }
+});
+}
+</script>
+</body></html>
