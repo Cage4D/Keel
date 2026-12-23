@@ -125,3 +125,7 @@ Refusing has a cost. While Keel gives no price, a pool also can't do anything el
 | `packages/shared` | Types and the TypeScript copy of the rule |
 | `scripts` | Deploy, set up and replay |
 | `data/replay` | The trades and the replay's result |
+
+## Licence
+
+[MIT](LICENSE)
