@@ -18,6 +18,7 @@ const LOCK = "demo";
 const LOCK_SECS = 120;
 const LEFT_PUSHED_MS = 10 * 60_000;
 const [POOL_A, POOL_B] = POOLS;
+const KEYS = ["DEMO_ADMIN_SECRET", "ADA_SECRET", "KEEPER_SECRET"];
 const PAUSED = "Refused: Keel gave no price";
 
 async function prices() {
@@ -170,6 +171,9 @@ const RUNS: Record<RunKind, (run: Runner) => Promise<object>> = { PUSH: push, BO
 
 /** Run one step of the demo, start to finish. Only one run goes at a time. */
 export async function startRun(kind: RunKind): Promise<DemoRun> {
+  if (KEYS.some((k) => !process.env[k])) {
+    throw new ApiFailure(503, "NO_DEMO_KEYS", "This copy of Keel has no demo keys, so it can't send transactions. See the README.");
+  }
   const id = randomUUID();
   if (!(await claim(LOCK, id, LOCK_SECS))) {
     throw new ApiFailure(409, "DEMO_BUSY", "Another visitor is running the demo.", { activeRunId: await holder(LOCK) });

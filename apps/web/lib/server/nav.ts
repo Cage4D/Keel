@@ -25,9 +25,8 @@ export async function refreshNav(): Promise<Row> {
     },
   });
   const sourceTs = Math.floor(r.sourceTime.getTime() / 1000);
-  const current = await onchainNav();
-  const old = !current || Date.now() / 1000 - current.writtenAt > SIX_HOURS;
-  if (!old && current.nav === r.nav) return row;
+  // A copy without the keeper's key still shows the value, just without its own on-chain record.
+  if (!process.env.KEEPER_SECRET) return row;
   const keeper = keypair("KEEPER_SECRET");
   const { hash } = await send(pushNavOp(keeper.publicKey(), r.nav, sourceTs, r.sha256), keeper);
   return db.navReading.update({ where: { id: row.id }, data: { onchainTx: hash } });

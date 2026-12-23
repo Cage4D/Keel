@@ -116,6 +116,7 @@ export const PoolState = z.object({
   adaCollateral: z.string(),
   /** At the price the pool sees, or at what the bond is worth while paused. */
   adaCollateralValue: z.string(),
+  /** In dollars, like Blend's own check. */
   adaBorrowLimit: z.string(),
   adaDebt: z.string(),
   usdcAvailable: z.string(),

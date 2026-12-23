@@ -1,0 +1,106 @@
+# Keel
+
+Lending pools that accept tokenized treasuries can't be drained by a fake price, because the price never strays far from what the bond is actually worth.
+
+On 22 February 2026, one $5.35 trade on the Stellar DEX made USTRY, a tokenized US treasury, look 100 times more valuable. A Blend lending pool believed it and lost [about $10.97M](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain).
+
+Keel is a price source that Blend pools can use without changing Blend. It passes the market price through only while that price is within 3% of what the bond's issuer says it is worth. Otherwise it gives no price, and the pool can't lend.
+
+Built for Stellar Hacks: Full Orbit. **Status:** the contracts, the pools, the API and the replay work today. The website is next.
+
+## Check it yourself
+
+### The replay: no keys, no database
+
+```bash
+pnpm install && pnpm replay
+```
+
+It fetches every USTRY/USDC trade from 23 January to 22 February 2026 from Stellar's public records and asks the Keel contract about each one. It takes under a minute:
+
+```
+Attack trade: 2026-02-22T00:10:21Z, $5.35 at $106.74 a token.
+The bond was worth about $1.0525.
+Keel refused 1 of 1 attack trades, and 1 of 5539 trades in the 30 days before.
+```
+
+The one normal trade it refused was worth $0.000001. At that size, rounding alone moved its price 5.7%.
+
+### The same attack on two live pools
+
+Both are Blend v2 pools on Stellar testnet, with the same tokens, the same limits and the same borrower. Only the price source differs. The borrower, Ada, asks each for 1,000,196.70 USDC, the amount the attacker borrowed.
+
+| Step | Result | Transaction |
+|---|---|---|
+| Set the market feed to $107 | | [187a8ac5…](https://stellar.expert/explorer/testnet/tx/187a8ac5486a3db428a94ef1f9030f1ff25a62a000d4c08d81c19b04de358bb0) |
+| Borrow from Pool A, which trusts the market price | **Paid out** | [4551370c…](https://stellar.expert/explorer/testnet/tx/4551370cc287657a5b2499006695c201b616b538a478d87c5f8ca2b0693a4271) |
+| Borrow from Pool B, which uses Keel | **Refused** | [8c780fbf…](https://stellar.expert/explorer/testnet/tx/8c780fbfc0a115fb3b7fa82b8f64221d7a00128961a03e1b89338b204610427c) |
+| Put the feed back and repay | | [49db9361…](https://stellar.expert/explorer/testnet/tx/49db93614b98e9be1d3861b73bff5a8c2857ab8499195d08b10f869ad56118c3), [50757cc4…](https://stellar.expert/explorer/testnet/tx/50757cc4da32ba2a643b9012afbba7edcdcd20bedec398370bb627860e202cdd) |
+
+## How to run
+
+You need Node 22.12 or later, pnpm, and any Postgres database.
+
+```bash
+cp apps/web/.env.example apps/web/.env   # then set DATABASE_URL
+pnpm run setup                           # installs, creates the tables, loads data
+pnpm dev                                 # http://localhost:3000
+```
+
+Use `pnpm run setup`, not `pnpm setup`, which is a pnpm command of its own.
+
+This reads the contracts below. Sending the demo's transactions needs its keys, which aren't in this repo. To run your own, install Rust with the `wasm32v1-none` target and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), replace the contents of `config/deployment.testnet.json` with the same fields set to `""` and `txs` set to `{}`, then:
+
+```bash
+pnpm contracts:build && pnpm contracts:deploy && pnpm keel:configure && pnpm pools:setup
+```
+
+### Tests
+
+```bash
+pnpm test
+```
+
+This runs the contract tests, including property tests of the 3% rule, and the TypeScript tests. The API's database tests run only if `TEST_DATABASE_URL` points to an empty test database. The rule exists twice, in Rust and in TypeScript, and both are checked against [the same table](contracts/keel/testdata/parity.csv) and against the contract's decision on all 5,556 replayed trades.
+
+## On Stellar testnet
+
+| Contract | ID |
+|---|---|
+| Keel | [`CAH7KMJLOL2J5A2KLS7ZGQVE5XIKJAMEMVUIJPFRYACWPLO5GRRAWJUO`](https://stellar.expert/explorer/testnet/contract/CAH7KMJLOL2J5A2KLS7ZGQVE5XIKJAMEMVUIJPFRYACWPLO5GRRAWJUO) |
+| Bond value store | [`CC2B4OAK4Z2QARYASDQNWQSHQ7FNWIGSYETQC5DFELNRI5WE3BYWU566`](https://stellar.expert/explorer/testnet/contract/CC2B4OAK4Z2QARYASDQNWQSHQ7FNWIGSYETQC5DFELNRI5WE3BYWU566) |
+| Market feed (we control this one, for the demo) | [`CCOWA753T3OZNZFCKABKCQTQ3L2TB6HRYT5BEXEOIL2FHBT2EOC3UMB7`](https://stellar.expert/explorer/testnet/contract/CCOWA753T3OZNZFCKABKCQTQ3L2TB6HRYT5BEXEOIL2FHBT2EOC3UMB7) |
+| Pool A: market price | [`CC4H5K5Q2FKV3MBEO54VKJPO3AYB6Y4RFZHAT372UJRSUKML2PCEFJTC`](https://stellar.expert/explorer/testnet/contract/CC4H5K5Q2FKV3MBEO54VKJPO3AYB6Y4RFZHAT372UJRSUKML2PCEFJTC) |
+| Pool B: Keel | [`CAES7DFGYIBBKRFAK34PB7DPDJBJ32T5RKNMZZ4SYQ5WV76SYQ7FAAHL`](https://stellar.expert/explorer/testnet/contract/CAES7DFGYIBBKRFAK34PB7DPDJBJ32T5RKNMZZ4SYQ5WV76SYQ7FAAHL) |
+
+Every setup transaction is in [config/deployment.testnet.json](config/deployment.testnet.json).
+
+## What's real and what isn't
+
+- **Real:** the bond's value (from [Etherfuse](https://api.etherfuse.com/lookup/bonds/cost/USTRY), its issuer), the trades (from Stellar mainnet), the USDC price (Reflector and RedStone on testnet), and every transaction in the demo.
+- **Ours, for the demo:** the market feed, so that the attack can be repeated, and the tokens Demo USTRY, Demo USDC and the pool's backstop token.
+- **Blend** is our own deployment of Blend v2, unmodified. It uses the code hashes Blend publishes for testnet, listed in [config/assets.ts](config/assets.ts). Blend's own testnet backstop needs tokens only Blend can issue.
+- **Estimated:** what the bond was worth in the past. Etherfuse publishes only today's value, so the replay works back from it using the published yearly rate.
+- **Replay prices** are single trades. The pool that was attacked read a feed that Reflector updates from those trades.
+
+## How Keel decides
+
+1. It reads the market price, and what the bond is worth according to its issuer.
+2. If the market price is more than 3% away, or either number is too old, it gives no price.
+3. Blend can't value the collateral without a price, so it refuses the loan.
+
+Keel trusts the issuer's number, so that number is easy to check: each one is stored on Stellar with its time and a sha256 of Etherfuse's exact response.
+
+Refusing has a cost. While Keel gives no price, a pool also can't do anything else that needs one, such as withdrawing collateral from an open loan.
+
+## Layout
+
+| Path | What's there |
+|---|---|
+| `contracts/keel` | The price source and its rule |
+| `contracts/keel-nav` | Stores what the bond is worth |
+| `contracts/demo-feed` | The market feed we control |
+| `apps/web` | The site and its API |
+| `packages/shared` | Types and the TypeScript copy of the rule |
+| `scripts` | Deploy, set up and replay |
+| `data/replay` | The trades and the replay's result |

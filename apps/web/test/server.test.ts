@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // These tests write to the database, so they only ever run against a test one.
 const url = process.env.TEST_DATABASE_URL;
@@ -71,6 +71,7 @@ describe.skipIf(!url)("with a database", async () => {
   beforeAll(() => db.$connect());
   afterAll(async () => {
     await db.lock.deleteMany({ where: { name } });
+    await db.rateHit.deleteMany({ where: { key: { startsWith: name } } });
     await db.$disconnect();
   });
 
@@ -97,10 +98,11 @@ describe.skipIf(!url)("with a database", async () => {
     const req = () => new Request("http://test", { headers: { "x-forwarded-for": ip } });
     const limited = route(async (r: Request) => throttle(r, name, 3));
     const codes = [];
+    // Hold the clock still, so a new minute can't start halfway through.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
     for (let i = 0; i < 4; i++) codes.push((await limited(req())).status);
-    // A new minute can start halfway through, which resets the count.
-    expect(codes.filter((c) => c === 429).length).toBeLessThanOrEqual(1);
-    expect(codes.slice(0, 3)).toEqual([200, 200, 200]);
+    vi.useRealTimers();
+    expect(codes).toEqual([200, 200, 200, 429]);
     const hits = await db.rateHit.findMany({ where: { key: { startsWith: `${name}:` } } });
     expect(hits.some((h) => h.key.includes(ip))).toBe(false);
   });

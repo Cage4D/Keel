@@ -29,9 +29,9 @@ export async function readPool(pool: (typeof POOLS)[number], nav: bigint): Promi
   const debt = user.getLiabilities(cash);
   const value = (collateral * (ustry?.price ?? nav)) / TOKEN;
   const cashPrice = usdc?.price ?? parseUnits("1");
-  // Blend's own rule: collateral × its factor, less the debt, in USDC.
+  // Blend's own rule, in dollars: collateral × its factor, less the debt.
   const power = (value * BigInt(bond.config.c_factor) * BigInt(cash.config.l_factor)) / (FACTOR * FACTOR);
-  const limit = (power * TOKEN) / cashPrice - debt;
+  const limit = power - (debt * cashPrice) / TOKEN;
 
   return {
     debt,
@@ -43,7 +43,7 @@ export async function readPool(pool: (typeof POOLS)[number], nav: bigint): Promi
       borrowingPaused: !ustry,
       adaCollateral: formatUnits(collateral, TOKEN_DECIMALS),
       adaCollateralValue: money(value),
-      adaBorrowLimit: formatUnits(limit > 0n ? limit : 0n, TOKEN_DECIMALS),
+      adaBorrowLimit: money(limit > 0n ? limit : 0n),
       adaDebt: formatUnits(debt, TOKEN_DECIMALS),
       usdcAvailable: formatUnits(cash.totalSupply() - cash.totalLiabilities(), TOKEN_DECIMALS),
     },

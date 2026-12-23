@@ -13,7 +13,7 @@ if (missing.length > 0) {
   console.log(`Skipping the demo run: ${missing.join(", ")} not set in apps/web/.env.`);
 } else {
   const reading = await refreshNav();
-  console.log(`USTRY is worth $${reading.navUsd}. Written on-chain: ${reading.onchainTx ?? "already up to date"}`);
+  console.log(`USTRY is worth $${reading.navUsd}. Written on-chain: ${reading.onchainTx}`);
   for (const kind of ["RESET", "PUSH", "BORROW", "RESET"] as const) {
     const run = await startRun(kind);
     console.log(`${kind}: ${run.status}`);
