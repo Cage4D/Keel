@@ -51,7 +51,7 @@ pnpm dev                                 # http://localhost:3000
 
 Use `pnpm run setup`, not `pnpm setup`, which is a pnpm command of its own.
 
-This reads the contracts below. Sending the demo's transactions needs its keys, which aren't in this repo. To run your own, install Rust with the `wasm32v1-none` target and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), replace the contents of `config/deployment.testnet.json` with the same fields set to `""` and `txs` set to `{}`, then:
+This reads the contracts below. Sending the demo's transactions needs its keys, which aren't in this repo. To run your own, install Rust with the `wasm32v1-none` target and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli), replace the contents of `config/deployment.testnet.json` with the same fields set to `""`, `liveEntries` to `[]` and `txs` to `{}`, then:
 
 ```bash
 pnpm contracts:build && pnpm contracts:deploy && pnpm keel:configure && pnpm pools:setup
@@ -76,6 +76,8 @@ This runs the contract tests, including property tests of the 3% rule, and the T
 | Pool B: Keel | [`CAES7DFGYIBBKRFAK34PB7DPDJBJ32T5RKNMZZ4SYQ5WV76SYQ7FAAHL`](https://stellar.expert/explorer/testnet/contract/CAES7DFGYIBBKRFAK34PB7DPDJBJ32T5RKNMZZ4SYQ5WV76SYQ7FAAHL) |
 
 Every setup transaction is in [config/deployment.testnet.json](config/deployment.testnet.json).
+
+Stellar archives contracts that nobody extends. These last until about 20 June 2027, and `pnpm contracts:extend` renews them. Stellar also resets its testnet a few times a year, which erases everything on it. No 2027 dates were [announced](https://developers.stellar.org/docs/networks) as of 23 December 2026. After a reset, the contracts need deploying again, and the replay's data stays in this repo.
 
 ## What's real and what isn't
 

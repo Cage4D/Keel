@@ -10,7 +10,11 @@ const DEPLOYMENT = path.join(ROOT, "config/deployment.testnet.json");
 // Runs before any script imports a module that reads process.env.
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
-type Deployment = typeof import("../config/deployment.testnet.json") & { txs: Record<string, string> };
+type Deployment = Omit<typeof import("../config/deployment.testnet.json"), "txs" | "liveEntries"> & {
+  txs: Record<string, string>;
+  /** Everything the demo keeps on Stellar, for `contracts:extend`. */
+  liveEntries: string[];
+};
 
 export const loadDeployment = (): Deployment => JSON.parse(readFileSync(DEPLOYMENT, "utf8"));
 

@@ -17,6 +17,7 @@
     "contracts:deploy": "tsx scripts/deploy-contracts.ts",
     "keel:configure": "tsx scripts/configure-keel.ts",
     "pools:setup": "tsx scripts/setup-pools.ts",
+    "contracts:extend": "tsx scripts/extend-ttl.ts",
     "replay": "tsx scripts/replay.ts",
     "seed": "tsx scripts/seed.ts"
   },
