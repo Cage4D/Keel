@@ -1,5 +1,5 @@
 "use client";
-import { ATTACK_PRICE, BORROW_AMOUNT, type DemoRun, type PoolState, type RunKind } from "@keel/shared";
+import { ATTACK_PRICE, BORROW_AMOUNT, type DemoRun, type DemoState, type PoolState, type RunKind } from "@keel/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -88,6 +88,12 @@ export function Demo({ bandPct }: { bandPct: number }) {
         </div>
 
         <div className="controls">
+          {/* First in the page, so Tab goes from the result to the next step. It shows below the steps. */}
+          <div className="outcome" ref={outcome} tabIndex={-1} role="status">
+            {busy
+              ? <Progress mine={start.isPending} kind={start.isPending ? start.variables : active.data?.kind} run={active.data} />
+              : pools && <Outcome start={start} pushed={pushed} borrowed={lastBorrow} pools={pools} />}
+          </div>
           <ol>
             {STEPS.map(({ kind, label }) => {
               const why = reason(kind);
@@ -106,11 +112,6 @@ export function Demo({ bandPct }: { bandPct: number }) {
               );
             })}
           </ol>
-          <div className="outcome" ref={outcome} tabIndex={-1} role="status">
-            {busy
-              ? <Progress mine={start.isPending} kind={start.isPending ? start.variables : active.data?.kind} run={active.data} />
-              : state.data && <Outcome start={start} pushed={pushed} borrowed={lastBorrow} />}
-          </div>
         </div>
       </div>
 
@@ -134,7 +135,10 @@ export function Demo({ bandPct }: { bandPct: number }) {
           pool={pools?.[1]} run={lastBorrow}
         />
       </div>
-      <p className="s">These buttons send testnet transactions from our demo accounts.</p>
+      <p className="s">
+        These buttons send testnet transactions from our demo accounts. The demo compares {FAKE} with what the bond is
+        worth today, and the replay uses that night&apos;s numbers, so the two are a little apart.
+      </p>
 
       <RunLog runs={runs.data} failed={runs.isError} onRetry={() => void runs.refetch()} />
     </>
@@ -165,10 +169,11 @@ const Steps = ({ run }: { run: DemoRun | undefined }) => (
   </ul>
 );
 
-function Outcome({ start, pushed, borrowed }: {
+function Outcome({ start, pushed, borrowed, pools: [a, b] }: {
   start: ReturnType<typeof useStartRun>;
   pushed: boolean;
   borrowed: DemoRun | undefined;
+  pools: DemoState["pools"];
 }) {
   const problem =
     // Someone else got there first: the page now follows their run instead.
@@ -196,7 +201,14 @@ function Outcome({ start, pushed, borrowed }: {
       </p>
     );
   }
-  if (pushed) return <p><b>The feed now says {FAKE}.</b> Pool A believes it. Pool B has stopped lending.</p>;
+  if (pushed) {
+    return (
+      <p>
+        <b>The feed now says {FAKE}.</b> Pool A believes it and would lend Ada up to {dollars(a.adaBorrowLimit)}. At what
+        the bond is worth, that&apos;s {dollars(b.adaBorrowLimit)}. Pool B has stopped lending.
+      </p>
+    );
+  }
   if (start.data?.kind === "RESET") return <p>Everything is back to how it was.</p>;
   return <p className="s">Start with step 1. No wallet needed.</p>;
 }
@@ -234,7 +246,7 @@ function PoolCard({ name, lock, about, pool, run }: {
         <dl>
           <Figure name="Ada's collateral" value={pool && `${whole(pool.adaCollateral)} Demo USTRY`} />
           <Figure
-            name={pool?.borrowingPaused ? "Worth, by the bond's value" : "Worth, at this pool's price"}
+            name={pool && !pool.ustryPriceSeen ? "Worth, by the bond's value" : "Worth, at this pool's price"}
             value={pool && dollars(pool.adaCollateralValue)}
           />
           <Figure name="USDC in the pool" value={pool && whole(pool.usdcAvailable)} />

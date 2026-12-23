@@ -112,7 +112,7 @@ export function Replay() {
 
       <div className="caption" aria-live={window === "night" || !playing ? "polite" : "off"}>
         <p>
-          {caption?.text ?? "These are the real trades from Stellar's public records. Press play to watch them in order."}
+          {caption?.text ?? (view && "These are the real trades from Stellar's public records. Press play to watch them in order.")}
           {caption?.link && <> <SourceLink href={caption.link}>See it on Stellar</SourceLink></>}
         </p>
         {caption?.refused && <p className="refusal">{caption.refused}</p>}

@@ -112,7 +112,7 @@ Stellar archives contracts that nobody extends. These last until about 20 June 2
 
 Keel trusts the issuer's number, so that number is easy to check: each one is stored on Stellar with its time and a sha256 of Etherfuse's exact response. [The guide](https://keel-kappa-bice.vercel.app/docs#worth) lists recent ones, and your browser can check each response against its fingerprint.
 
-Refusing has a cost. While Keel gives no price, a pool also can't do anything else that needs one, such as withdrawing collateral from an open loan.
+Refusing has a cost. While Keel gives no price, nobody can borrow against the bond, withdraw collateral from an open loan or start a liquidation. Supplying and repaying still work. Where trading is thin, a trade of a few dollars is enough to cause this, and a borrower could do it on purpose to put off being liquidated. It lasts until an honest price arrives.
 
 ## Layout
 

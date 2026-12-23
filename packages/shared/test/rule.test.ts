@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeVerdict, evaluateNav, formatUnits, parseUnits } from "../src";
 
-const rule = { bandBps: 300, maxMarketAgeSecs: 86_400, maxNavAgeSecs: 345_600 };
+const rule = { bandBps: 300, maxMarketAgeSecs: 86_400, maxNavAgeSecs: 86_400 };
 const NOW = 1_800_000_000;
 const run = (market: string, nav = "1.0845", over = {}) =>
   evaluateNav({ market: parseUnits(market), nav: parseUnits(nav), marketTs: NOW, navTs: NOW, now: NOW, ...rule, ...over });
@@ -27,8 +27,8 @@ describe("evaluateNav", () => {
   it("refuses the attack price", () => {
     const v = run("107");
     expect(v).toMatchObject({ accepted: false, price: null, refusal: "ABOVE_BAND" });
-    expect(describeVerdict(v, 300)).toBe("Refused: 99× above what the bond is worth");
-    expect(describeVerdict(run("12345678", "1"), 300)).toBe("Refused: 12,345,678× above what the bond is worth");
+    expect(describeVerdict(v, 300)).toBe("Refused: 98× above what the bond is worth");
+    expect(describeVerdict(run("12345678", "1"), 300)).toBe("Refused: 12,345,677× above what the bond is worth");
   });
   it("refuses old inputs, the bond's value first", () => {
     expect(run("1.0845", "1.0845", { marketTs: NOW - 86_401 }).refusal).toBe("MARKET_STALE");

@@ -44,7 +44,9 @@ p { margin-top: 16px; }
 .act { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 .big { margin-top: 18px; font: 600 clamp(40px, 4.4vw, 64px)/1 var(--mono); letter-spacing: -.03em; }
 .big + .s { margin-top: 8px; }
-.link { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
+.link { padding-block: 6px; color: inherit; text-underline-offset: 3px; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
+/* Links that stand on their own get a full-size tap target. */
+:is(.logo, footer li a, .ev .link, .ids .link, .log .link, .readings span .link, .facts .link, .pool .more .link) { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
 /* The fake price. On light ground it's a filled chip, because flare text there is too faint to read. */
 mark { background: var(--flare); color: #1f1c19; padding: 0 .3em; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .dark mark { background: none; color: var(--flare); padding: 0; }
@@ -197,11 +199,12 @@ section[data-key], .hero { display: flex; align-items: center; min-height: 84svh
 .demo-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 40px clamp(40px, 7vw, 110px); }
 .feed { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 22px; padding: 10px 14px; border: 1px dashed var(--muted); border-radius: 2px; font-size: 14px; }
 .feed b { font: 600 18px var(--mono); }
+.controls { display: flex; flex-direction: column; }
 .controls ol { counter-reset: step; }
 .controls li { counter-increment: step; display: grid; grid-template-columns: 26px 230px 1fr; align-items: center; gap: 4px 12px; margin-bottom: 10px; }
 .controls li::before { content: counter(step); font: 600 15px var(--mono); }
 .controls small { color: var(--muted); font-size: 13px; line-height: 1.4; }
-.outcome { min-height: 96px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
+.outcome { order: 1; min-height: 96px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
 .outcome > * { transition: opacity .18s ease; }
 @starting-style { .outcome > * { opacity: 0; } }
 .outcome p { margin: 0 0 6px; }
@@ -220,9 +223,9 @@ section[data-key], .hero { display: flex; align-items: center; min-height: 84svh
 .pool dt { color: var(--muted); font-size: 14px; }
 .pool dd { font: 600 16px var(--mono); overflow-wrap: anywhere; }
 .log { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line-strong); }
-.log li { display: grid; grid-template-columns: 130px 230px 1fr; gap: 2px 20px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.log li { display: grid; grid-template-columns: 130px 230px 1fr; align-items: center; gap: 0 20px; min-height: 44px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .log time { color: var(--muted); }
-.log li span:last-child { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.log li span:last-child { display: flex; flex-wrap: wrap; gap: 0 18px; }
 
 /* Docs */
 .docs { max-width: 760px; padding: 72px var(--gutter) 96px; box-sizing: content-box; margin: 0 auto; }
@@ -256,11 +259,11 @@ section[data-key], .hero { display: flex; align-items: center; min-height: 84svh
 .ev { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; max-width: 1200px; margin: 40px 0; }
 .ev p { margin-top: 12px; }
 .ev .n { margin: 0; font-size: clamp(64px, 7.2vw, 104px); font-weight: 700; line-height: .85; letter-spacing: -.035em; }
-.ids { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin-top: 28px; color: var(--muted); }
+.ids { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 20px; margin-top: 28px; color: var(--muted); }
 footer { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 32px; padding: 56px var(--gutter) 64px; border-top: 1px solid #bdb5ad; font-size: 14px; }
 footer h2 { margin-bottom: 6px; font-size: 14px; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
 footer p { max-width: 340px; }
-footer li { padding: 5px 0; color: var(--muted); }
+footer li { display: flex; align-items: center; min-height: 44px; color: var(--muted); }
 footer li a { color: inherit; text-decoration: none; }
 
 @media (max-width: 1100px) {

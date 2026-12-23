@@ -203,7 +203,7 @@ export default function Home() {
           <div className="ev">
             <div><p className="n">$10.97M</p><p>left the pool.</p><p className="s"><SourceLink href={REKT}>Rekt</SourceLink></p></div>
             <div><p className="n">$5</p><p>trade set the fake price.</p><p className="s"><SourceLink href={ATTACK_TRADE}>The trade on Stellar</SourceLink></p></div>
-            <div><p className="n">0</p><p>bugs in Blend&apos;s contracts.</p><p className="s"><SourceLink href={BLOCKSEC}>BlockSec</SourceLink></p></div>
+            <div><p className="n">0</p><p>Blend bugs behind it. The cause was the price source its pool was set up with.</p><p className="s"><SourceLink href={BLOCKSEC}>BlockSec</SourceLink></p></div>
           </div>
           <p className="s">
             With Keel: {whole(summary.refusedAttack)} attack trade refused, and {whole(summary.refusedNormal)} of{" "}

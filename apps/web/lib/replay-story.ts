@@ -22,8 +22,8 @@ export function advance(window: ReplayWindow, attackAt: number, from: number, se
 
 export const refusedBecause = (p: ReplayPoint) => {
   const times = Number(p.marketUsd) / Number(p.navUsd);
-  return times >= 2
-    ? `${whole(times)}× above what the bond is worth`
+  return times >= 3
+    ? `${whole(times - 1)}× above what the bond is worth`
     : `${Math.abs(p.gapPct)}% ${p.gapPct < 0 ? "below" : "above"} what the bond is worth`;
 };
 

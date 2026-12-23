@@ -66,8 +66,8 @@ export function describeVerdict(
   switch (v.refusal) {
     case "ABOVE_BAND":
       if (ratio === null) return "Refused: above what the bond is worth";
-      return ratio >= 2
-        ? `Refused: ${Math.round(ratio).toLocaleString("en-US")}× above what the bond is worth`
+      return ratio >= 3
+        ? `Refused: ${Math.round(ratio - 1).toLocaleString("en-US")}× above what the bond is worth`
         : `Refused: ${((ratio - 1) * 100).toFixed(1)}% above what the bond is worth`;
     case "BELOW_BAND":
       return ratio === null

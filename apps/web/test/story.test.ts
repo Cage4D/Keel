@@ -25,7 +25,7 @@ describe("the replay player", () => {
     expect(at("00:07:00")).toEqual({ text: "00:06 UTC. A $0.03 trade at $1.0574. Keel accepts it.", refused: undefined });
     const attack = {
       text: "00:10 UTC. One $5.35 trade pushes the price to $106.74. Keel refuses it.",
-      refused: "Refused: 101× above what the bond is worth",
+      refused: "Refused: 100× above what the bond is worth",
     };
     expect(at("00:10:21")).toEqual(attack);
     expect(at("00:22:30").text).toContain("The attacker borrows 1,000,196.70 USDC");
