@@ -1,6 +1,11 @@
 packages:
   - apps/*
   - packages/*
+# Fixed versions of packages that ours still ask for with known security problems.
+overrides:
+  axios: ^1.22.0
+  effect@<3.22.1: ^3.22.1
+  mysql2@<3.25.0: ^3.25.0
 allowBuilds:
   "@prisma/engines": true
   esbuild: true
