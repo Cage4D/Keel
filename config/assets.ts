@@ -13,10 +13,12 @@ export const ETHERFUSE_NAV_URL = "https://api.etherfuse.com/lookup/bonds/cost/US
  */
 export const USTRY_RULES = {
   bandBps: 300,
-  /** Blend rejects prices older than 24 hours, so there's no point allowing more. */
+  /**
+   * Keel dates its price by the older of its two inputs, and Blend rejects any
+   * price over 24 hours old. So neither input may be older than that.
+   */
   maxMarketAgeSecs: 86_400,
-  /** Etherfuse holds the value flat over weekends. */
-  maxNavAgeSecs: 345_600,
+  maxNavAgeSecs: 86_400,
 };
 
 export const USDC_RULES = { maxAgeSecs: 86_400, maxDeviationBps: 100, minAgree: 2 };

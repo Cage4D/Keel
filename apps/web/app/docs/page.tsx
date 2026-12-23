@@ -127,7 +127,8 @@ export default function Docs() {
             {hours(USTRY_RULES.maxMarketAgeSecs)} hours, in seconds. Blend rejects older prices anyway.
           </Fact>
           <Fact name="max_nav_age">
-            {hours(USTRY_RULES.maxNavAgeSecs)} hours, in seconds. That&apos;s long enough to cover a weekend.
+            {hours(USTRY_RULES.maxNavAgeSecs)} hours, in seconds. Keel dates its price by the older of the two numbers, so a
+            longer limit wouldn&apos;t help: Blend would reject the price. Update the value at least once a day, weekends too.
           </Fact>
         </dl>
       </section>
@@ -137,8 +138,8 @@ export default function Docs() {
         <p>
           Keel relies on one number it can&apos;t check itself: what the issuer says the bond is worth, also called its
           net asset value (NAV). For USTRY we read it from{" "}
-          <SourceLink href={ETHERFUSE}>Etherfuse&apos;s public address</SourceLink> at least once a day and write it to
-          Stellar. We also write the sha256 of the exact response, a fingerprint that changes if a single character does.
+          <SourceLink href={ETHERFUSE}>Etherfuse&apos;s public address</SourceLink> at least twice a day and write it to
+          Stellar, dated by when Etherfuse last confirmed it. We also write the sha256 of the exact response, a fingerprint that changes if a single character does.
         </p>
         <p>
           Only accounts the store&apos;s admin allows can write to it, and it refuses a value older than the one it has.
@@ -159,6 +160,11 @@ export default function Docs() {
             <b>It doesn&apos;t guess.</b> When it refuses, the pool gets no price at all. Until the price is back in the
             band, nobody can borrow against that asset, withdraw collateral from an open loan that involves it, or start
             a liquidation of one. Supplying and repaying still work.
+          </li>
+          <li>
+            <b>It doesn&apos;t stop someone pausing your pool.</b> Where trading is thin, one trade of a few dollars can
+            push the price out of the band. Nobody can borrow at the fake price, but the pause lasts until an honest one
+            arrives. A borrower could also do it on purpose, to put off being liquidated.
           </li>
           <li>
             <b>It doesn&apos;t check the issuer.</b> If the issuer publishes a wrong value, or the account that writes it
