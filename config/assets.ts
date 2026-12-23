@@ -7,7 +7,7 @@ export const ETHERFUSE_NAV_URL = "https://api.etherfuse.com/lookup/bonds/cost/US
  *
  * Checked against every USTRY/USDC trade on the Stellar DEX from 23 January to
  * 21 February 2026 (`pnpm replay`). At 3%, Keel refuses 1 trade in 5,539: a
- * liquidity-pool trade worth $0.000001, priced 5.6% high because amounts that
+ * liquidity-pool trade worth $0.000001, priced 5.7% high because amounts that
  * small round. Every other trade stayed within 1.4%. We publish the one refusal
  * rather than widen the band to about 6% to hide it.
  */
