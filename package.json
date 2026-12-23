@@ -1,0 +1,34 @@
+{
+  "name": "keel",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.3.4",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "setup": "pnpm install && pnpm db:migrate && pnpm seed",
+    "dev": "pnpm --filter @keel/web dev",
+    "build": "pnpm --filter @keel/web build",
+    "start": "pnpm --filter @keel/web start",
+    "db:migrate": "pnpm --filter @keel/web db:migrate",
+    "typecheck": "tsc --noEmit -p . && pnpm --filter @keel/web typecheck",
+    "test": "cargo test --workspace && pnpm test:js",
+    "test:js": "vitest run",
+    "contracts:build": "stellar contract build",
+    "contracts:deploy": "tsx scripts/deploy-contracts.ts",
+    "keel:configure": "tsx scripts/configure-keel.ts",
+    "pools:setup": "tsx scripts/setup-pools.ts",
+    "replay": "tsx scripts/replay.ts",
+    "seed": "tsx scripts/seed.ts"
+  },
+  "dependencies": {
+    "@blend-capital/blend-sdk": "4.0.0",
+    "@keel/shared": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

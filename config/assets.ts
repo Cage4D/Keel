@@ -1,0 +1,75 @@
+import deployment from "./deployment.testnet.json";
+
+export const ETHERFUSE_NAV_URL = "https://api.etherfuse.com/lookup/bonds/cost/USTRY";
+
+/**
+ * How far USTRY's market price may stray from what the bond is worth.
+ *
+ * Checked against every USTRY/USDC trade on the Stellar DEX from 23 January to
+ * 21 February 2026 (`pnpm replay`). At 3%, Keel refuses 1 trade in 5,539: a
+ * liquidity-pool trade worth $0.000001, priced 5.6% high because amounts that
+ * small round. Every other trade stayed within 1.4%. We publish the one refusal
+ * rather than widen the band to about 6% to hide it.
+ */
+export const USTRY_RULES = {
+  bandBps: 300,
+  /** Blend rejects prices older than 24 hours, so there's no point allowing more. */
+  maxMarketAgeSecs: 86_400,
+  /** Etherfuse holds the value flat over weekends. */
+  maxNavAgeSecs: 345_600,
+};
+
+export const USDC_RULES = { maxAgeSecs: 86_400, maxDeviationBps: 100, minAgree: 2 };
+
+/** Live testnet feeds for USDC, from developers.stellar.org/docs/data/oracles/oracle-providers. */
+export const REFLECTOR_TESTNET = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
+export const REDSTONE_TESTNET = "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3";
+
+/** The real USTRY and USDC on Stellar mainnet. Read-only, for real trades. */
+export const MAINNET = {
+  ustry: { code: "USTRY", issuer: "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC" },
+  usdc: { code: "USDC", issuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
+};
+
+/** Amounts in the two demo pools. The attacker's own figures, from 22 February. */
+export const DEMO = {
+  adaCollateral: "13003",
+  poolLiquidity: "1050000",
+  attackPrice: "107",
+  borrowAmount: "1000196.70",
+  collateralFactor: 0.75,
+};
+
+/** Blend v2's published wasm hashes (blend-utils/testnet.contracts.json). We deploy these, unmodified. */
+export const BLEND_WASM = {
+  comet: "8abc28913035c07411ed5d134e6bfeab4723d97ddd4d1a22a0605d35c94d1a36",
+  emitter: "438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89",
+  backstop: "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2",
+  poolFactory: "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9",
+  pool: "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+};
+
+export const assets = [
+  {
+    symbol: "USTRY",
+    displayName: "Demo USTRY",
+    tokenId: deployment.demoUstryId,
+    mode: "NAV_BAND" as const,
+    rules: USTRY_RULES,
+    sources: [
+      { label: "Market feed (we control this one, for the demo)", contractId: deployment.demoFeedId, isDemo: true },
+      { label: "What it's worth (NAV), from Etherfuse", contractId: deployment.keelNavId, isDemo: false },
+    ],
+  },
+  {
+    symbol: "USDC",
+    displayName: "Demo USDC",
+    tokenId: deployment.demoUsdcId,
+    mode: "MEDIAN" as const,
+    rules: USDC_RULES,
+    sources: [
+      { label: "Reflector", contractId: REFLECTOR_TESTNET, isDemo: false },
+      { label: "RedStone", contractId: REDSTONE_TESTNET, isDemo: false },
+    ],
+  },
+];

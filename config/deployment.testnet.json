@@ -1,0 +1,23 @@
+{
+  "keelId": "CAH7KMJLOL2J5A2KLS7ZGQVE5XIKJAMEMVUIJPFRYACWPLO5GRRAWJUO",
+  "keelNavId": "CC2B4OAK4Z2QARYASDQNWQSHQ7FNWIGSYETQC5DFELNRI5WE3BYWU566",
+  "demoFeedId": "CCOWA753T3OZNZFCKABKCQTQ3L2TB6HRYT5BEXEOIL2FHBT2EOC3UMB7",
+  "demoUstryId": "",
+  "demoUsdcId": "",
+  "blndId": "",
+  "cometId": "",
+  "emitterId": "",
+  "backstopId": "",
+  "poolFactoryId": "",
+  "poolAId": "",
+  "poolBId": "",
+  "demoAdmin": "GC35E6JH5KCVYBUCAGWOTMIZ2BEQRDBIS5HYVDUOH7JZHHF5HALCVL7G",
+  "ada": "GCPKWTJSBJW2FQXJE6KICU5BRARPDKSEB55TECMU6B3VP65SHE22GOBR",
+  "refusedBorrowData": "",
+  "txs": {
+    "deploy demo_feed": "c8d6c6e6d166c92d765d45986dd41756b03af1c8c4b3b0d1478844c45749528e",
+    "deploy keel": "6456281f2c67a3d415b49a72c067a4f4aace511ec8253ac4515aa1f19ea7fb86",
+    "deploy keel_nav": "516397f30f6362ce861bcbf3968605d52f95323737fdf3563ed0f0bb401861cb",
+    "set_keeper": "afcccb92d30b5da2089a54020ff34787c94b36472211d98a96f53ee95ce103c4"
+  }
+}

@@ -1,0 +1,139 @@
+import {
+  Account, Address, Contract, Keypair, nativeToScVal, Networks, rpc, scValToNative,
+  SorobanDataBuilder, TransactionBuilder, xdr,
+} from "@stellar/stellar-sdk";
+
+export const RPC_URL = process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
+export const PASSPHRASE = Networks.TESTNET;
+export const EXPLORER = "https://stellar.expert/explorer/testnet";
+export const server = new rpc.Server(RPC_URL);
+
+const TIMEOUT_MS = 8_000;
+const RETRIES = 2;
+/** Simulations don't check the account, so reads need no key. */
+const READER = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
+
+/** Stellar couldn't be reached. Not the same as a transaction that failed. */
+export class RpcUnavailable extends Error {}
+/** A contract call or transaction that Stellar rejected. */
+export class TxFailed extends Error {
+  constructor(message: string, readonly hash: string | null = null) {
+    super(message);
+  }
+}
+
+/** Reads only: a retry must never repeat something that could send a transaction twice. */
+export async function withRetry<T>(call: () => Promise<T>): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i <= RETRIES; i++) {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timed out")), TIMEOUT_MS);
+      });
+      return await Promise.race([call(), timeout]);
+    } catch (e) {
+      last = e;
+      if (i < RETRIES) await sleep(300 * (i + 1));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new RpcUnavailable(last instanceof Error ? last.message : String(last));
+}
+
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export const addr = (id: string) => Address.fromString(id).toScVal();
+export const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
+export const u64 = (n: number | bigint) => nativeToScVal(BigInt(n), { type: "u64" });
+export const u32 = (n: number) => xdr.ScVal.scvU32(n);
+export const sym = (s: string) => xdr.ScVal.scvSymbol(s);
+export const vec = (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items);
+export const bytes = (hex: string) => xdr.ScVal.scvBytes(Buffer.from(hex, "hex"));
+/** SEP-40's `Asset::Stellar(token)`. */
+export const stellarAsset = (token: string) => vec([sym("Stellar"), addr(token)]);
+
+export function callOp(contractId: string, method: string, ...args: xdr.ScVal[]): xdr.Operation {
+  return new Contract(contractId).call(method, ...args);
+}
+
+function build(source: Account, ops: xdr.Operation[], fee = "1000000") {
+  const b = new TransactionBuilder(source, { fee, networkPassphrase: PASSPHRASE });
+  for (const op of ops) b.addOperation(op);
+  return b.setTimeout(60);
+}
+
+/** Ask a contract without sending anything. */
+export async function simulate<T = unknown>(op: xdr.Operation, source = READER): Promise<T> {
+  const tx = build(new Account(source, "0"), [op]).build();
+  const res = await withRetry(() => server.simulateTransaction(tx));
+  if (!rpc.Api.isSimulationSuccess(res)) throw new TxFailed(res.error);
+  return scValToNative(res.result!.retval) as T;
+}
+
+export const read = <T = unknown>(contractId: string, method: string, ...args: xdr.ScVal[]) =>
+  simulate<T>(callOp(contractId, method, ...args));
+
+async function submit(tx: ReturnType<TransactionBuilder["build"]>, signers: Keypair[]) {
+  tx.sign(...signers);
+  const hash = Buffer.from(tx.hash()).toString("hex");
+  for (let i = 0; ; i++) {
+    // Sending the same signed transaction again is safe: it can only be applied once.
+    const sent = await withRetry(() => server.sendTransaction(tx));
+    if (sent.status === "PENDING" || sent.status === "DUPLICATE") break;
+    if (sent.status === "TRY_AGAIN_LATER" && i < 5) {
+      await sleep(1_500);
+      continue;
+    }
+    throw new TxFailed(`Stellar didn't accept the transaction (${sent.status})`);
+  }
+  for (let i = 0; i < 40; i++) {
+    await sleep(1_000);
+    const got = await withRetry(() => server.getTransaction(hash));
+    if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash, result: got };
+    if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
+      throw new TxFailed("The transaction failed on Stellar", hash);
+    }
+  }
+  throw new TxFailed("The transaction wasn't confirmed in time", hash);
+}
+
+/** Sign, send and wait. Throws `TxFailed` if Stellar rejects it. */
+export async function send<T = unknown>(
+  ops: xdr.Operation | xdr.Operation[],
+  signer: Keypair,
+  opts: { soroban?: boolean; sorobanData?: xdr.SorobanTransactionData } = {},
+): Promise<{ hash: string; value: T }> {
+  const source = await withRetry(() => server.getAccount(signer.publicKey()));
+  const b = build(source, Array.isArray(ops) ? ops : [ops]);
+  if (opts.sorobanData) b.setSorobanData(opts.sorobanData);
+  let tx = b.build();
+  if (opts.soroban !== false) {
+    const sim = await withRetry(() => server.simulateTransaction(tx));
+    if (!rpc.Api.isSimulationSuccess(sim)) throw new TxFailed(sim.error);
+    tx = rpc.assembleTransaction(tx, sim).build();
+  }
+  const { hash, result } = await submit(tx, [signer]);
+  const value = result.returnValue ? scValToNative(result.returnValue) : undefined;
+  return { hash, value: value as T };
+}
+
+/**
+ * Send a contract call without simulating it first, so a call we expect to fail
+ * still lands on Stellar and gets a hash. `data` is the footprint of the same
+ * call from when it could succeed.
+ */
+export async function sendUnchecked(op: xdr.Operation, signer: Keypair, data: string) {
+  const source = await withRetry(() => server.getAccount(signer.publicKey()));
+  const tx = build(source, [op])
+    .setSorobanData(new SorobanDataBuilder(data).build())
+    .build();
+  return submit(tx, [signer]);
+}
+
+export function keypair(name: "DEMO_ADMIN_SECRET" | "ADA_SECRET" | "KEEPER_SECRET" | "KEEL_ADMIN_SECRET") {
+  const secret = process.env[name];
+  if (!secret) throw new Error(`${name} isn't set`);
+  return Keypair.fromSecret(secret);
+}

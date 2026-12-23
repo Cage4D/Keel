@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RunKind {
+  PUSH
+  BORROW
+  RESET
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// One fetch of what the bond is worth, with the issuer's exact response.
+model NavReading {
+  id          String   @id @default(cuid())
+  symbol      String
+  navUsd      Decimal  @db.Decimal(38, 14)
+  basisPoints Int
+  sourceTime  DateTime
+  fetchedAt   DateTime @default(now())
+  bodySha256  String
+  /// Kept as text, byte for byte, so the sha256 can be recomputed.
+  rawBody     String
+  onchainTx   String?
+
+  @@index([symbol, fetchedAt])
+}
+
+model DemoRun {
+  id         String    @id @default(cuid())
+  kind       RunKind
+  status     RunStatus @default(QUEUED)
+  steps      Json      @default("[]")
+  result     Json?
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([createdAt])
+}
+
+/// One row per lock name: "demo", "nav-refresh".
+model Lock {
+  name      String   @id
+  runId     String?
+  expiresAt DateTime
+}
+
+/// Requests per caller per minute. `key` is the route and a hash of the IP.
+model RateHit {
+  key    String
+  window DateTime
+  count  Int      @default(0)
+
+  @@id([key, window])
+}
