@@ -2,6 +2,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  agentRules: false,
   transpilePackages: ["@keel/shared"],
   serverExternalPackages: ["@stellar/stellar-sdk", "@blend-capital/blend-sdk"],
   // The API reads config/ and data/ from the repo root.

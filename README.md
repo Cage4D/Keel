@@ -2,7 +2,7 @@
 
 Lending pools that accept tokenized treasuries can't be drained by a fake price, because the price never strays far from what the bond is actually worth.
 
-On 22 February 2026, one $5.35 trade on the Stellar DEX made USTRY, a tokenized US treasury, look 100 times more valuable. A Blend lending pool believed it and lost [about $10.97M](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain).
+On 22 February 2026, one $5.35 trade on the Stellar DEX made USTRY, a tokenized US treasury, look 100 times more valuable. A Blend lending pool believed it and lost [about $10.97M](https://rekt.news/yieldblox-rekt). BlockSec [traced it](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain) to how the pool was configured, not to a bug in Blend.
 
 Keel is a price source that Blend pools can use without changing Blend. It passes the market price through only while that price is within 3% of what the bond's issuer says it is worth. Otherwise it gives no price, and the pool can't lend.
 
