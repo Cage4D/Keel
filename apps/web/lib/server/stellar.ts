@@ -1,6 +1,6 @@
 import {
-  Account, Address, Contract, Keypair, nativeToScVal, Networks, rpc, scValToNative,
-  SorobanDataBuilder, TransactionBuilder, xdr,
+  Account, Address, Contract, Keypair, nativeToScVal, Networks, Operation, rpc, scValToNative,
+  SorobanDataBuilder, StrKey, TransactionBuilder, xdr,
 } from "@stellar/stellar-sdk";
 
 export const RPC_URL = process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
@@ -17,9 +17,25 @@ const READER = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 export class RpcUnavailable extends Error {}
 /** A contract call or transaction that Stellar rejected. */
 export class TxFailed extends Error {
-  constructor(message: string, readonly hash: string | null = null) {
+  constructor(message: string, readonly hash: string | null = null, readonly returns: ContractReturn[] = []) {
     super(message);
   }
+}
+
+/** What one contract answered another while a transaction ran. */
+export type ContractReturn = { contract: string; method: string; value: unknown };
+
+/** Read those answers from the trace Stellar keeps of a transaction. */
+function contractReturns(events: xdr.DiagnosticEvent[] = []): ContractReturn[] {
+  return events.flatMap(({ event }) => {
+    const { topics, data } = event.body.v0;
+    if (!event.contractId || topics.length < 2 || scValToNative(topics[0]!) !== "fn_return") return [];
+    return [{
+      contract: StrKey.encodeContract(event.contractId.value),
+      method: String(scValToNative(topics[1]!)),
+      value: scValToNative(data),
+    }];
+  });
 }
 
 /** Reads only: a retry must never repeat something that could send a transaction twice. */
@@ -93,7 +109,7 @@ async function submit(tx: ReturnType<TransactionBuilder["build"]>, signers: Keyp
     const got = await withRetry(() => server.getTransaction(hash));
     if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash, result: got };
     if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
-      throw new TxFailed("The transaction failed on Stellar", hash);
+      throw new TxFailed("The transaction failed on Stellar", hash, contractReturns(got.diagnosticEventsXdr));
     }
   }
   throw new TxFailed("The transaction wasn't confirmed in time", hash);
@@ -122,14 +138,29 @@ export async function send<T = unknown>(
 /**
  * Send a contract call without simulating it first, so a call we expect to fail
  * still lands on Stellar and gets a hash. `data` is the footprint of the same
- * call from when it could succeed.
+ * call from when it could succeed. The signer approves the call itself, which
+ * simulating would normally fill in: without it the call fails for that reason.
  */
 export async function sendUnchecked(op: xdr.Operation, signer: Keypair, data: string) {
   const source = await withRetry(() => server.getAccount(signer.publicKey()));
-  const tx = build(source, [op])
+  const tx = build(source, [approvedBySource(op)])
     .setSorobanData(new SorobanDataBuilder(data).build())
     .build();
   return submit(tx, [signer]);
+}
+
+function approvedBySource(op: xdr.Operation): xdr.Operation {
+  if (op.body.type !== "invokeHostFunction") throw new Error("Not a contract call");
+  const { hostFunction } = op.body.invokeHostFunctionOp;
+  if (hostFunction.type !== "hostFunctionTypeInvokeContract") throw new Error("Not a contract call");
+  const approval = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(hostFunction.invokeContract),
+      subInvocations: [],
+    }),
+  });
+  return Operation.invokeHostFunction({ func: hostFunction, auth: [approval] });
 }
 
 export function keypair(name: "DEMO_ADMIN_SECRET" | "ADA_SECRET" | "KEEPER_SECRET" | "KEEL_ADMIN_SECRET") {

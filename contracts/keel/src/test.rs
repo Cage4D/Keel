@@ -148,6 +148,33 @@ fn the_batch_check_matches_the_single_one() {
     }
 }
 
+/// `packages/shared/test/parity.test.ts` checks the TypeScript port against the same file.
+#[test]
+fn matches_the_shared_parity_table() {
+    let rows = include_str!("../testdata/parity.csv")
+        .trim()
+        .lines()
+        .skip(1);
+    for row in rows {
+        let c: std::vec::Vec<&str> = row.split(',').collect();
+        let secs = |i: usize| c[i].parse::<u64>().unwrap();
+        let v = Keel::evaluate_nav(
+            Env::default(),
+            c[0].parse().unwrap(),
+            secs(1),
+            c[2].parse().unwrap(),
+            secs(3),
+            c[4].parse().unwrap(),
+            secs(5),
+            secs(6),
+            secs(7),
+        );
+        assert_eq!(v.accepted, c[8] == "1", "{row}");
+        assert_eq!(v.gap_bps, c[9].parse().ok(), "{row}");
+        assert_eq!(v.refusal as u32, c[10].parse::<u32>().unwrap(), "{row}");
+    }
+}
+
 // The median rule
 
 fn med(env: &Env, prices: &[(i128, u64)], min_agree: u32) -> Verdict {

@@ -187,7 +187,7 @@ export type ConfigView = z.infer<typeof ConfigView>;
 
 export const HealthView = z.object({
   db: z.boolean(), rpc: z.boolean(), horizon: z.boolean(), navOk: z.boolean(),
-  navAgeSecs: z.number().nullable(), lastReplayAt: time.nullable(),
+  navAgeSecs: z.number().nullable(),
 });
 export type HealthView = z.infer<typeof HealthView>;
 

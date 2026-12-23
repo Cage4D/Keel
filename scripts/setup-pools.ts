@@ -126,5 +126,11 @@ const tx = new TransactionBuilder(await server.getAccount(ada.publicKey()), { fe
   .addOperation(borrow).setTimeout(60).build();
 const sim = await server.simulateTransaction(tx);
 if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`Pool B can't lend at an honest price: ${sim.error}`);
-saveDeployment({ refusedBorrowData: sim.transactionData.build().toXdr("base64") });
+// Half again as much as it needed, so it fails on Blend's decision and not on a limit.
+const { resources, resourceFee } = sim.transactionData.build();
+const more = (n: number) => Math.ceil(n * 1.5);
+const roomy = sim.transactionData
+  .setResources(more(resources.instructions), more(resources.diskReadBytes), more(resources.writeBytes))
+  .setResourceFee(resourceFee * 2n);
+saveDeployment({ refusedBorrowData: roomy.build().toXdr("base64") });
 console.log("Pool B lends at an honest price. Both pools are ready.");
