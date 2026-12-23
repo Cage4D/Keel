@@ -1,5 +1,5 @@
 import type { NavReading as Row } from "../../generated/prisma/client";
-import type { NavReading } from "@keel/shared";
+import { formatUnits, type NavReading } from "@keel/shared";
 import { db } from "./db";
 import { fetchEtherfuse } from "./etherfuse";
 import { onchainNav, pushNavOp } from "./keel";
@@ -12,7 +12,7 @@ export const latestReading = () =>
   db.navReading.findFirst({ where: { symbol: "USTRY" }, orderBy: { fetchedAt: "desc" } });
 
 /** Fetch what the bond is worth, keep the raw response, and write it on-chain. */
-export async function refreshNav(): Promise<Row> {
+export async function refreshNav({ write = true } = {}): Promise<Row> {
   const r = await fetchEtherfuse();
   const row = await db.navReading.create({
     data: {
@@ -26,7 +26,7 @@ export async function refreshNav(): Promise<Row> {
   });
   const sourceTs = Math.floor(r.sourceTime.getTime() / 1000);
   // A copy without the keeper's key still shows the value, just without its own on-chain record.
-  if (!process.env.KEEPER_SECRET) return row;
+  if (!write || !process.env.KEEPER_SECRET) return row;
   const keeper = keypair("KEEPER_SECRET");
   const { hash } = await send(pushNavOp(keeper.publicKey(), r.nav, sourceTs, r.sha256), keeper);
   return db.navReading.update({ where: { id: row.id }, data: { onchainTx: hash } });
@@ -39,11 +39,35 @@ export async function refreshNav(): Promise<Row> {
 export async function refreshNavIfOld(): Promise<void> {
   try {
     const current = await onchainNav();
-    if (current && Date.now() / 1000 - current.writtenAt <= SIX_HOURS && (await latestReading())) return;
-    if (await claim("nav-refresh", null, 600)) await refreshNav();
+    const old = !current || Date.now() / 1000 - current.writtenAt > SIX_HOURS;
+    if (!old && (await latestReading())) return;
+    // A new copy of the site needs a reading to show, even if Stellar already has a recent one.
+    if (await claim("nav-refresh", null, 600)) await refreshNav({ write: old });
   } catch (e) {
     console.error("NAV refresh failed:", e instanceof Error ? e.message : e);
   }
+}
+
+export type Worth = Pick<NavReading, "navUsd" | "sourceTime" | "fetchedAt" | "bodySha256" | "onchainTx">;
+
+/** What the bond is worth: our last reading, or what's on Stellar while our database is down. */
+export async function latestWorth(): Promise<Worth | null> {
+  // Only a site with no reading yet has to wait for one. The routes refresh old ones after they answer.
+  const reading = await latestReading()
+    .then((r) => r ?? refreshNavIfOld().then(latestReading))
+    .catch(() => null);
+  if (reading) {
+    const { navUsd, sourceTime, fetchedAt, bodySha256, onchainTx } = readingView(reading);
+    return { navUsd, sourceTime, fetchedAt, bodySha256, onchainTx };
+  }
+  const stored = await onchainNav().catch(() => null);
+  return stored && {
+    navUsd: formatUnits(stored.nav),
+    sourceTime: new Date(stored.sourceTs * 1000).toISOString(),
+    fetchedAt: new Date(stored.writtenAt * 1000).toISOString(),
+    bodySha256: stored.sha256,
+    onchainTx: null,
+  };
 }
 
 export const readingView = (r: Row): NavReading => ({

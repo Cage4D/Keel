@@ -4,9 +4,9 @@ export const HORIZON = process.env.HORIZON_MAINNET_URL || "https://horizon.stell
 
 export async function horizon<T>(path: string): Promise<T> {
   let last: unknown;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     try {
-      const res = await fetch(`${HORIZON}${path}`, { cache: "no-store", signal: AbortSignal.timeout(8_000) });
+      const res = await fetch(`${HORIZON}${path}`, { cache: "no-store", signal: AbortSignal.timeout(5_000) });
       if (res.ok) return (await res.json()) as T;
       last = new Error(`Horizon answered ${res.status}`);
     } catch (e) {

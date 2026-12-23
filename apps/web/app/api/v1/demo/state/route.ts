@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { demoState, resetIfAbandoned } from "@/lib/server/demo";
+import { demoState, needsReset, resetIfAbandoned } from "@/lib/server/demo";
 import { route } from "@/lib/server/http";
 import { refreshNavIfOld } from "@/lib/server/nav";
 
@@ -11,7 +11,7 @@ export const GET = route(async () => {
   // After the response: Blend ignores prices over a day old, so keep them current while people look.
   after(async () => {
     await refreshNavIfOld();
-    if (state.feedPushed) await resetIfAbandoned();
+    if (needsReset(state)) await resetIfAbandoned();
   });
   return state;
 });

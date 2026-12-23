@@ -115,7 +115,7 @@ export const PoolState = z.object({
   usesKeel: z.boolean(),
   /** The price this pool can use now. Null when its price source gives none. */
   ustryPriceSeen: z.string().nullable(),
-  /** True when the pool has no price, so nobody can borrow against the bond. */
+  /** True when the pool is missing the bond's price or USDC's, so nobody can borrow. */
   borrowingPaused: z.boolean(),
   adaCollateral: z.string(),
   /** At the price the pool sees, or at what the bond is worth while paused. */

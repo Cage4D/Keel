@@ -40,7 +40,7 @@ export async function readPool(pool: (typeof POOLS)[number], nav: bigint): Promi
       name: pool.name,
       usesKeel: pool.usesKeel,
       ustryPriceSeen: ustry && money(ustry.price),
-      borrowingPaused: !ustry,
+      borrowingPaused: !ustry || !usdc,
       adaCollateral: formatUnits(collateral, TOKEN_DECIMALS),
       adaCollateralValue: money(value),
       adaBorrowLimit: money(limit > 0n ? limit : 0n),

@@ -32,7 +32,11 @@ async function prices() {
 
 export async function demoState(): Promise<DemoState> {
   const p = await prices();
-  const [a, b, activeRunId] = await Promise.all([readPool(POOL_A, p.nav), readPool(POOL_B, p.nav), holder(LOCK)]);
+  const [a, b, activeRunId] = await Promise.all([
+    readPool(POOL_A, p.nav), readPool(POOL_B, p.nav),
+    // The pools are on Stellar, so they can still be shown while our database is down.
+    holder(LOCK).catch(() => null),
+  ]);
   return {
     pools: [a.state, b.state],
     feedPushed: p.pushed,
@@ -150,11 +154,7 @@ const gaveNoPrice = (e: TxFailed) =>
 
 async function reset(run: Runner) {
   const p = await prices();
-  if (p.feed !== p.nav) {
-    await run.step("Put the market feed back to what the bond is worth", null, async () => ({
-      txHash: (await send(setFeedOp(deployment.demoUstryId, p.nav), keypair("DEMO_ADMIN_SECRET"))).hash,
-    }));
-  }
+  // Repay first. At the honest price Ada owes far more than her collateral is worth, and anyone could liquidate her.
   for (const pool of POOLS) {
     const { debt } = await readPool(pool, p.nav);
     if (debt === 0n) continue;
@@ -162,6 +162,11 @@ async function reset(run: Runner) {
     const amount = debt + debt / 1000n + 10n ** 7n;
     await run.step(`Repay ${pool.name.split(":")[0]}`, pool.id, async () => ({
       txHash: (await send(repayOp(pool.id, amount), keypair("ADA_SECRET"))).hash,
+    }));
+  }
+  if (p.feed !== p.nav) {
+    await run.step("Put the market feed back to what the bond is worth", null, async () => ({
+      txHash: (await send(setFeedOp(deployment.demoUstryId, p.nav), keypair("DEMO_ADMIN_SECRET"))).hash,
     }));
   }
   return { feedPriceUsd: formatUnits(p.nav) };
@@ -201,9 +206,13 @@ export async function startRun(kind: RunKind): Promise<DemoRun> {
   }
 }
 
-/** Put the demo back if someone pushed the price and left. */
+/** Is there anything to reset: a fake price, or a loan nobody repaid? */
+export const needsReset = (s: DemoState) => s.feedPushed || s.pools.some((p) => Number(p.adaDebt) > 0);
+
+/** Put the demo back if someone left it halfway, or a run died partway through. */
 export async function resetIfAbandoned(maxAgeMs = LEFT_PUSHED_MS) {
-  if (!(await prices()).pushed || (await holder(LOCK))) return;
+  const state = await demoState();
+  if (!needsReset(state) || (await holder(LOCK))) return;
   const last = await db.demoRun.findFirst({ orderBy: { createdAt: "desc" } });
   if (last && Date.now() - last.createdAt.getTime() < maxAgeMs) return;
   await startRun("RESET").catch((e) => {

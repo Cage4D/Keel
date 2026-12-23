@@ -46,7 +46,7 @@ export function limitParam(req: Request, fallback: number, max: number): number 
   return Number.isInteger(n) && n > 0 ? Math.min(n, max) : fallback;
 }
 
-/** Count this caller's requests this minute. IPs are stored only as hashes. */
+/** Count this caller's requests this minute. IPs are stored only as hashes. Without a database, nothing is counted. */
 export async function throttle(req: Request, name: string, perMinute: number) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const key = `${name}:${createHash("sha256").update(ip).digest("hex")}`;
@@ -54,7 +54,10 @@ export async function throttle(req: Request, name: string, perMinute: number) {
   const [row] = await db.$queryRaw<{ count: number }[]>`
     INSERT INTO "RateHit" ("key", "window", "count") VALUES (${key}, ${window}, 1)
     ON CONFLICT ("key", "window") DO UPDATE SET "count" = "RateHit"."count" + 1
-    RETURNING "count"`;
+    RETURNING "count"`.catch((e: unknown) => {
+    console.error("Couldn't count requests:", e instanceof Error ? e.message : e);
+    return [];
+  });
   if (row && row.count > perMinute) {
     throw new ApiFailure(429, "TOO_MANY_REQUESTS", "That's a lot of requests. Try again in a minute.");
   }

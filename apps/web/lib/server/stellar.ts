@@ -8,8 +8,10 @@ export const PASSPHRASE = Networks.TESTNET;
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
 export const server = new rpc.Server(RPC_URL);
 
-const TIMEOUT_MS = 8_000;
-const RETRIES = 2;
+/** Someone is waiting for these, so give up soon enough to tell them. */
+const READ = { tries: 2, timeoutMs: 5_000 };
+/** Halfway through a transaction it's worth waiting longer. */
+const SEND = { tries: 3, timeoutMs: 8_000 };
 /** Simulations don't check the account, so reads need no key. */
 const READER = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
@@ -38,19 +40,19 @@ function contractReturns(events: xdr.DiagnosticEvent[] = []): ContractReturn[] {
   });
 }
 
-/** Reads only: a retry must never repeat something that could send a transaction twice. */
-export async function withRetry<T>(call: () => Promise<T>): Promise<T> {
+/** A retry must never repeat something that could send a transaction twice. */
+export async function withRetry<T>(call: () => Promise<T>, { tries, timeoutMs } = READ): Promise<T> {
   let last: unknown;
-  for (let i = 0; i <= RETRIES; i++) {
+  for (let i = 1; i <= tries; i++) {
     let timer: NodeJS.Timeout | undefined;
     try {
       const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("timed out")), TIMEOUT_MS);
+        timer = setTimeout(() => reject(new Error("timed out")), timeoutMs);
       });
       return await Promise.race([call(), timeout]);
     } catch (e) {
       last = e;
-      if (i < RETRIES) await sleep(300 * (i + 1));
+      if (i < tries) await sleep(300 * i);
     } finally {
       clearTimeout(timer);
     }
@@ -96,7 +98,7 @@ async function submit(tx: ReturnType<TransactionBuilder["build"]>, signers: Keyp
   const hash = Buffer.from(tx.hash()).toString("hex");
   for (let i = 0; ; i++) {
     // Sending the same signed transaction again is safe: it can only be applied once.
-    const sent = await withRetry(() => server.sendTransaction(tx));
+    const sent = await withRetry(() => server.sendTransaction(tx), SEND);
     if (sent.status === "PENDING" || sent.status === "DUPLICATE") break;
     if (sent.status === "TRY_AGAIN_LATER" && i < 5) {
       await sleep(1_500);
@@ -106,7 +108,7 @@ async function submit(tx: ReturnType<TransactionBuilder["build"]>, signers: Keyp
   }
   for (let i = 0; i < 40; i++) {
     await sleep(1_000);
-    const got = await withRetry(() => server.getTransaction(hash));
+    const got = await withRetry(() => server.getTransaction(hash), SEND);
     if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return { hash, result: got };
     if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
       throw new TxFailed("The transaction failed on Stellar", hash, contractReturns(got.diagnosticEventsXdr));
@@ -121,12 +123,12 @@ export async function send<T = unknown>(
   signer: Keypair,
   opts: { soroban?: boolean; sorobanData?: xdr.SorobanTransactionData } = {},
 ): Promise<{ hash: string; value: T }> {
-  const source = await withRetry(() => server.getAccount(signer.publicKey()));
+  const source = await withRetry(() => server.getAccount(signer.publicKey()), SEND);
   const b = build(source, Array.isArray(ops) ? ops : [ops]);
   if (opts.sorobanData) b.setSorobanData(opts.sorobanData);
   let tx = b.build();
   if (opts.soroban !== false) {
-    const sim = await withRetry(() => server.simulateTransaction(tx));
+    const sim = await withRetry(() => server.simulateTransaction(tx), SEND);
     if (!rpc.Api.isSimulationSuccess(sim)) throw new TxFailed(sim.error);
     tx = rpc.assembleTransaction(tx, sim).build();
   }
@@ -142,7 +144,7 @@ export async function send<T = unknown>(
  * simulating would normally fill in: without it the call fails for that reason.
  */
 export async function sendUnchecked(op: xdr.Operation, signer: Keypair, data: string) {
-  const source = await withRetry(() => server.getAccount(signer.publicKey()));
+  const source = await withRetry(() => server.getAccount(signer.publicKey()), SEND);
   const tx = build(source, [approvedBySource(op)])
     .setSorobanData(new SorobanDataBuilder(data).build())
     .build();

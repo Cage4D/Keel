@@ -6,6 +6,7 @@ const url = process.env.TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
 
 const { parseEtherfuse } = await import("../lib/server/etherfuse");
+const { needsReset } = await import("../lib/server/demo");
 const { replayView } = await import("../lib/server/replay");
 const { ReplayView, CheckInput, StartRun } = await import("@keel/shared");
 
@@ -15,6 +16,11 @@ const etherfuse = (over: object = {}) =>
     bond_cost_in_usd: "1.084550",
     current_basis_points: 365,
     current_time: "2026-12-23T19:28:59.987152683+00:00",
+    sources: {
+      a: { bond_cost_in_usd: "1.084550", updated_at: 1_798_054_099 },
+      b: { bond_cost_in_usd: "1.084550", updated_at: 1_798_054_119 },
+      newer: { bond_cost_in_usd: "1.2", updated_at: 1_798_054_130 },
+    },
     ...over,
   });
 
@@ -23,7 +29,7 @@ describe("reading Etherfuse", () => {
     const r = parseEtherfuse(etherfuse());
     expect(r).toMatchObject({ nav: 108_455_000_000_000n, basisPoints: 365, body: etherfuse() });
     expect(r.sha256).toMatch(/^[0-9a-f]{64}$/);
-    expect(r.sourceTime.toISOString()).toBe("2026-12-23T19:28:59.987Z");
+    expect(r.sourceTime.toISOString()).toBe("2026-12-23T19:28:39.000Z");
   });
 
   it.each([
@@ -31,7 +37,8 @@ describe("reading Etherfuse", () => {
     ["a value that's too low", { bond_cost_in_usd: "0.49" }],
     ["a value that's too high", { bond_cost_in_usd: "107" }],
     ["another bond", { bond_symbol: "CETES" }],
-    ["no time", { current_time: undefined }],
+    ["no update time", { sources: undefined }],
+    ["no source with its value", { sources: { a: { bond_cost_in_usd: "1.2", updated_at: 1_798_054_099 } } }],
     ["no rate", { current_basis_points: undefined }],
   ])("rejects %s", (_name, over) => {
     expect(() => parseEtherfuse(etherfuse(over))).toThrow();
@@ -46,6 +53,18 @@ describe("replay view", () => {
     expect(replayView("night").points.filter((p) => p.isAttack)).toHaveLength(1);
     expect(replayView("30d").points.some((p) => p.isAttack)).toBe(false);
     expect(replayView("30d").points).toHaveLength(replayView("30d").summary.totalPoints);
+  });
+});
+
+describe("resetting the demo", () => {
+  const demo = (feedPushed: boolean, debtA: string) =>
+    ({ feedPushed, pools: [{ adaDebt: debtA }, { adaDebt: "0" }] }) as Parameters<typeof needsReset>[0];
+
+  it("is needed for a fake price or a loan nobody repaid", () => {
+    expect(needsReset(demo(false, "0"))).toBe(false);
+    expect(needsReset(demo(true, "0"))).toBe(true);
+    // A reset that died after restoring the price, before repaying.
+    expect(needsReset(demo(false, "1000196.88"))).toBe(true);
   });
 });
 
