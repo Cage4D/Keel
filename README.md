@@ -6,6 +6,8 @@ On 22 February 2026, one $5.35 trade on the Stellar DEX made USTRY, a tokenized 
 
 Keel is a price source that Blend pools can use without changing Blend. It passes the market price through only while that price is within 3% of what the bond's issuer says it is worth. Otherwise it gives no price, and the pool can't lend.
 
+**Try it: [keel-kappa-bice.vercel.app](https://keel-kappa-bice.vercel.app).** No wallet or account needed. To set it up for your own pool, read [the guide](https://keel-kappa-bice.vercel.app/docs).
+
 Built for Stellar Hacks: Full Orbit. **Status:** everything below works today.
 
 ## Check it yourself
@@ -89,7 +91,7 @@ Every setup transaction is in [config/deployment.testnet.json](config/deployment
 2. If the market price is more than 3% away, or either number is too old, it gives no price.
 3. Blend can't value the collateral without a price, so it refuses the loan.
 
-Keel trusts the issuer's number, so that number is easy to check: each one is stored on Stellar with its time and a sha256 of Etherfuse's exact response.
+Keel trusts the issuer's number, so that number is easy to check: each one is stored on Stellar with its time and a sha256 of Etherfuse's exact response. [The guide](https://keel-kappa-bice.vercel.app/docs#worth) lists recent ones, and your browser can check each response against its fingerprint.
 
 Refusing has a cost. While Keel gives no price, a pool also can't do anything else that needs one, such as withdrawing collateral from an open loan.
 

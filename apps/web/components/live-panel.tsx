@@ -1,7 +1,7 @@
 "use client";
 import { useLive } from "@/lib/api";
-import { ago, dayClock, gapText, price } from "@/lib/format";
-import { ErrorState, SourceLink, TxLink, Waiting } from "./bits";
+import { ago, dayClock, price } from "@/lib/format";
+import { ErrorState, SourceLink, TxLink, Verdict, Waiting } from "./bits";
 
 /** The last real trade, what the bond is worth, and what Keel says about the two. */
 export function LivePanel() {
@@ -9,7 +9,6 @@ export function LivePanel() {
   if (!data && isError) return <ErrorState message="Live numbers didn't load." onRetry={() => void refetch()} />;
 
   const { market, nav, verdict } = data ?? {};
-  const gap = verdict?.gapPct ?? null;
   return (
     <>
       <dl className="panel">
@@ -48,12 +47,7 @@ export function LivePanel() {
         <div className="row verdict" aria-live="polite">
           <dt>Keel&apos;s verdict</dt>
           <dd>
-            {!data ? <Waiting width="16ch" /> : !verdict ? "—" : (
-              <>
-                <b>{verdict.decision === "ACCEPTED" && <span aria-hidden>✓ </span>}{verdict.summary}</b>
-                {gap !== null && <small>{gapText(gap)}</small>}
-              </>
-            )}
+            {!data ? <Waiting width="16ch" /> : !verdict ? "—" : <Verdict verdict={verdict} />}
           </dd>
         </div>
       </dl>
@@ -69,6 +63,7 @@ export function LivePanel() {
             The sha256 of the exact response{nav.onchainTx ? ", also stored on Stellar with the value" : ""}:
           </p>
           <code>{nav.bodySha256}</code>
+          <p className="s"><a className="link" href="/docs#worth">See recent readings and check one yourself</a></p>
         </details>
       )}
     </>

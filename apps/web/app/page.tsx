@@ -5,6 +5,7 @@ import { Counter } from "@/components/counter";
 import { Demo } from "@/components/demo";
 import { LivePanel } from "@/components/live-panel";
 import { Replay } from "@/components/replay";
+import { TryNumbers } from "@/components/try-numbers";
 import { ThirtyStrip } from "@/components/thirty-strip";
 import { VaultStage } from "@/components/vault";
 import { amount, clock, dollars, price, tradeSize, whole } from "@/lib/format";
@@ -107,6 +108,7 @@ export default function Home() {
             exceeds {band}%, Keel gives the pool no price, and the pool can&apos;t lend.
           </p>
           <LivePanel />
+          <TryNumbers attack={{ market: summary.attackMarketUsd, worth: Number(summary.navAtAttack).toFixed(4) }} />
           <Labels items={[
             { title: "The price", text: "What the pool is told USTRY is worth." },
             { title: "Keel's lock", text: `Slides back only when the price is within ${band}% of what the bond is worth.` },
@@ -215,7 +217,7 @@ export default function Home() {
               underlying bond is actually worth. A price more than {band}% away from that gets no price.
             </p>
             <div className="cta">
-              <a className="btn pri" href={`${GITHUB}#readme`}>Read the guide</a>
+              <a className="btn pri" href="/docs">Read the guide</a>
               <a className="btn" href={GITHUB}>View on GitHub</a>
             </div>
             <dl className="ids">

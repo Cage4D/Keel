@@ -1,5 +1,8 @@
 "use client";
-import { ApiError, DemoRun, DemoState, LiveView, ReplayView, type ReplayWindow, type RunKind } from "@keel/shared";
+import {
+  ApiError, DemoRun, DemoState, KeelVerdict, LiveView, NavReading, RawReading, ReplayView,
+  type CheckInput, type ReplayWindow, type RunKind,
+} from "@keel/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
@@ -25,6 +28,23 @@ async function call<T extends z.ZodType>(path: string, schema: T, init?: Request
 
 export const useLive = () =>
   useQuery({ queryKey: ["live"], queryFn: () => call("/live", LiveView), refetchInterval: 60_000 });
+
+/** The last values read from the bond's issuer, newest first. */
+export const useReadings = () =>
+  useQuery({ queryKey: ["nav"], queryFn: () => call("/nav?limit=10", z.array(NavReading)) });
+
+export const useRawReading = (id: string) =>
+  useQuery({ queryKey: ["nav", id], queryFn: () => call(`/nav/${id}/raw`, RawReading), staleTime: Infinity });
+
+const post = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+/** Ask the contract about two numbers. */
+export const useCheck = () =>
+  useMutation({ mutationFn: (input: z.infer<typeof CheckInput>) => call("/check", KeelVerdict, post(input)) });
 
 export const useReplay = (window: ReplayWindow) =>
   useQuery({
@@ -58,11 +78,7 @@ export function useStartRun() {
     Promise.all(["demo-state", "demo-runs"].map((key) => client.invalidateQueries({ queryKey: [key] })));
   return useMutation({
     mutationFn: (kind: RunKind) =>
-      call("/demo/runs", DemoRun, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind }),
-      }),
+      call("/demo/runs", DemoRun, post({ kind })),
     // The run holds this request open, so look up its ID meanwhile to show each step as it lands.
     onMutate: () => void setTimeout(refresh, 700),
     onSettled: refresh,

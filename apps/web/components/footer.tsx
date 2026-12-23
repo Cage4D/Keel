@@ -16,6 +16,7 @@ export const Footer = () => (
       <ul>
         <li><a href="/#replay">Replay</a></li>
         <li><a href="/#try">Two pools</a></li>
+        <li><a href="/docs">Use Keel in your pool</a></li>
       </ul>
     </div>
     <div>

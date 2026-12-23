@@ -105,6 +105,10 @@ export const NavReading = z.object({
 });
 export type NavReading = z.infer<typeof NavReading>;
 
+/** The issuer's exact response, kept as text so it still matches its fingerprint. */
+export const RawReading = z.object({ body: z.string(), sha256: z.string() });
+export type RawReading = z.infer<typeof RawReading>;
+
 export const PoolState = z.object({
   id: z.string(),
   name: z.string(),

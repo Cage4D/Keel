@@ -26,8 +26,8 @@ export const dollars = (n: Decimal) => `$${whole(n)}`;
 
 /** How far a price is from what the bond is worth. */
 export const gapText = (pct: number) =>
-  pct === 0 ? "The same as what it's worth right now"
-    : `${format(Math.abs(pct), { maximumFractionDigits: 2 })}% ${pct < 0 ? "below" : "above"} what it's worth right now`;
+  pct === 0 ? "The same as what it's worth"
+    : `${format(Math.abs(pct), { maximumFractionDigits: 2 })}% ${pct < 0 ? "below" : "above"} what it's worth`;
 
 export function ago(secs: number): string {
   if (secs < 60) return "just now";
