@@ -25,3 +25,37 @@ jobs:
       - run: pnpm verify
       - run: pnpm replay
       - run: git diff --exit-code data/replay/result.json
+
+  # README, "How to run": an empty database, and none of our keys.
+  run:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: keel
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: cp apps/web/.env.example apps/web/.env
+      - run: pnpm run setup
+      - name: pnpm dev, then load the site and its API
+        run: |
+          pnpm dev > dev.log 2>&1 &
+          for path in / /docs /llms.txt /api/v1/health /api/v1/live /api/v1/demo/state /api/v1/demo/runs "/api/v1/replay?window=night" /api/v1/nav /api/v1/config; do
+            curl -sS --retry 20 --retry-connrefused --retry-delay 2 -m 90 -o body -w "%{http_code} $path\n" "http://localhost:3000$path" | tee line
+            if [[ $path == /api/* ]]; then head -c 400 body; echo; fi
+            grep -q '^200' line || { tail -40 dev.log; exit 1; }
+          done
+          curl -sS -m 90 -X POST localhost:3000/api/v1/check -H 'content-type: application/json' -d '{"marketUsd":"106.74","navUsd":"1.0525"}' | tee body
+          grep -q '"REFUSED"' body
+          echo; echo "Without keys, the demo's buttons should say so:"
+          curl -sS -m 90 -X POST localhost:3000/api/v1/demo/runs -H 'content-type: application/json' -d '{"kind":"PUSH"}'
