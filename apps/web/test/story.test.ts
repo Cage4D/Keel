@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, price, tradeSize } from "../lib/format";
+import { ago, gapText, price, tradeSize } from "../lib/format";
 import { advance, captionAt, SPAN } from "../lib/replay-story";
 import { replayView } from "../lib/server/replay";
 
@@ -39,5 +39,13 @@ describe("numbers", () => {
     expect([price("1.08455200000000"), price("106.73729999"), price("107")]).toEqual(["$1.0846", "$106.74", "$107"]);
     expect([tradeSize("5.3475699"), tradeSize("0.0000010"), tradeSize("100324.15")]).toEqual(["$5.35", "$0.000001", "$100,324.15"]);
     expect([ago(5), ago(60), ago(7_300), ago(200_000)]).toEqual(["just now", "1 minute ago", "2 hours ago", "2 days ago"]);
+  });
+
+  it("holds up at the extremes", () => {
+    expect([price("12345678.123456789"), price("0.00000012"), price("0")]).toEqual(["$12,345,678.12", "$0.00000012", "$0"]);
+    expect([gapText(0.02), gapText(-3.4), gapText(0), gapText(1138318985.24)]).toEqual([
+      "0.02% above what it's worth right now", "3.4% below what it's worth right now",
+      "The same as what it's worth right now", "1,138,318,985.24% above what it's worth right now",
+    ]);
   });
 });

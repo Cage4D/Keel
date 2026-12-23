@@ -1,5 +1,5 @@
 import type { ReplayPoint, ReplayView, ReplayWindow } from "@keel/shared";
-import { clock, dayClock, price, tradeSize } from "./format";
+import { clock, dayClock, price, tradeSize, whole } from "./format";
 
 /** Where each replay starts and ends. */
 export const SPAN: Record<ReplayWindow, [start: number, end: number]> = {
@@ -23,7 +23,7 @@ export function advance(window: ReplayWindow, attackAt: number, from: number, se
 export const refusedBecause = (p: ReplayPoint) => {
   const times = Number(p.marketUsd) / Number(p.navUsd);
   return times >= 2
-    ? `${Math.round(times)}× above what the bond is worth`
+    ? `${whole(times)}× above what the bond is worth`
     : `${Math.abs(p.gapPct)}% ${p.gapPct < 0 ? "below" : "above"} what the bond is worth`;
 };
 

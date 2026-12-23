@@ -10,6 +10,7 @@
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --line: color-mix(in srgb, var(--text) 15%, transparent);
   --line-strong: color-mix(in srgb, var(--text) 25%, transparent);
+  --press: transform .14s cubic-bezier(.23, 1, .32, 1);
 }
 .dark {
   color-scheme: dark;
@@ -43,22 +44,26 @@ p { margin-top: 16px; }
 .act { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 .big { margin-top: 18px; font: 600 clamp(40px, 4.4vw, 64px)/1 var(--mono); letter-spacing: -.03em; }
 .big + .s { margin-top: 8px; }
-.link { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line-strong); text-decoration-thickness: 1px; }
-.link:hover { text-decoration-color: currentColor; }
+.link { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--muted); text-decoration-thickness: 1px; }
 /* The fake price. On light ground it's a filled chip, because flare text there is too faint to read. */
 mark { background: var(--flare); color: #1f1c19; padding: 0 .3em; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .dark mark { background: none; color: var(--flare); padding: 0; }
 
-/* Buttons */
+/* Buttons. Only a press moves, and colours fade only under the pointer: with 3D on, the page's
+   colours change as you scroll, and a fade here would trail behind them. */
+:is(.btn, .tabs button, .speeds button, .textbtn) { transition: var(--press); }
+:is(.btn, .tabs button, .speeds button, .textbtn):active:not(:disabled, [aria-disabled=true]) { transform: scale(.97); }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px;
   border: 1px solid currentColor; border-radius: 2px; background: none; color: var(--text);
   font-weight: 600; font-size: 15px; line-height: 1.3; text-decoration: none; cursor: pointer;
-  transition: background-color .15s, transform .12s;
 }
 .btn.pri { background: var(--text); color: var(--ground); border-color: var(--text); }
-.btn:active:not(:disabled, [aria-disabled=true]) { transform: scale(.98); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transition: background-color .15s ease, var(--press); }
+  .link:hover { text-decoration-color: currentColor; }
+  .navlink:hover, .tabs button:hover, .speeds button:hover { color: var(--text); }
+  footer li a:hover { text-decoration: underline; }
   .btn:hover:not(:disabled, [aria-disabled=true]) { background: var(--line); }
   .btn.pri:hover:not(:disabled, [aria-disabled=true]) { background: color-mix(in srgb, var(--text) 86%, var(--ground)); }
 }
@@ -75,7 +80,6 @@ mark { background: var(--flare); color: #1f1c19; padding: 0 .3em; border-radius:
 .logo { font-weight: 700; font-size: 22px; color: inherit; text-decoration: none; }
 .nav nav { display: flex; align-items: center; gap: 20px; font-size: 15px; }
 .navlink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--muted); text-decoration: none; }
-.navlink:hover { color: var(--text); }
 
 section[data-key], .hero { display: flex; align-items: center; min-height: 84svh; padding: 96px var(--gutter); background: var(--ground); color: var(--text); }
 .hero { min-height: calc(100svh - var(--nav)); padding-block: 48px; }
@@ -97,11 +101,11 @@ section[data-key], .hero { display: flex; align-items: center; min-height: 84svh
 
 /* Panels */
 .panel { margin-top: 22px; border-top: 1px solid var(--line-strong); }
-.row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); }
-.row dt { font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.row dt { flex: 1 1 160px; font-size: 14px; }
 .row dd { font: 600 22px/1.3 var(--mono); }
 .row small { display: block; color: var(--muted); font: 400 13px/1.5 Barlow, sans-serif; }
-.verdict { grid-template-columns: 1fr; gap: 2px; }
+.verdict > * { flex: 1 1 100%; }
 .verdict dd { font: 400 17px/1.4 Barlow, sans-serif; }
 .waiting { display: inline-block; height: .8em; border-radius: 2px; background: var(--line); animation: wait 1.4s ease-in-out infinite; }
 @keyframes wait { 50% { opacity: .45; } }
@@ -187,12 +191,13 @@ section[data-key], .hero { display: flex; align-items: center; min-height: 84svh
 .controls li::before { content: counter(step); font: 600 15px var(--mono); }
 .controls small { color: var(--muted); font-size: 13px; line-height: 1.4; }
 .outcome { min-height: 96px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
-.outcome:focus { outline: none; }
+.outcome > * { transition: opacity .18s ease; }
+@starting-style { .outcome > * { opacity: 0; } }
 .outcome p { margin: 0 0 6px; }
 .outcome .problem { margin: 0; }
 .steps { font-size: 14px; }
 .doing { display: flex; align-items: center; gap: 10px; }
-.doing i { width: 14px; height: 14px; border: 2px solid var(--line-strong); border-top-color: var(--text); border-radius: 50%; animation: spin .8s linear infinite; }
+.doing i { width: 14px; height: 14px; border: 2px solid var(--line-strong); border-top-color: var(--text); border-radius: 50%; animation: spin .6s linear infinite; }
 @keyframes spin { to { rotate: 1turn; } }
 .pools { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 5vw, 72px); margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line-strong); }
 .pool h3 { font-size: 20px; }
@@ -202,7 +207,7 @@ section[data-key], .hero { display: flex; align-items: center; min-height: 84svh
 .pool dl { margin-top: 12px; }
 .pool dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .pool dt { color: var(--muted); font-size: 14px; }
-.pool dd { font: 600 16px var(--mono); }
+.pool dd { font: 600 16px var(--mono); overflow-wrap: anywhere; }
 .log { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line-strong); }
 .log li { display: grid; grid-template-columns: 130px 230px 1fr; gap: 2px 20px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .log time { color: var(--muted); }
@@ -218,7 +223,6 @@ footer h2 { margin-bottom: 6px; font-size: 14px; font-weight: 600; line-height: 
 footer p { max-width: 340px; }
 footer li { padding: 5px 0; color: var(--muted); }
 footer li a { color: inherit; text-decoration: none; }
-footer li a:hover { text-decoration: underline; }
 
 @media (max-width: 1100px) {
   .demo-top { grid-template-columns: 1fr; }
@@ -316,6 +320,8 @@ html[data-vault=on] .chips { display: block; position: fixed; inset: 0 0 auto; h
   .poster { position: static; width: min(100%, 50svh); margin: 0 auto 8px !important; translate: none; }
   section[data-key], .hero { flex-direction: column; align-items: stretch; justify-content: center; }
   html[data-vault] main { z-index: 3; }
+  /* Text scrolls under the menu here, so its ground stays solid behind the button. */
+  html[data-vault] .nav { background: linear-gradient(var(--ground) 84%, transparent); }
   html[data-vault] section[data-key] { padding-top: 50vh; }
   html[data-vault] section[data-key=try] { padding-top: 88px; }
   html[data-vault] section:is(.hero, .close) { align-items: stretch; justify-content: flex-end; }

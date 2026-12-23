@@ -4,10 +4,11 @@ type Decimal = string | number;
 const format = (n: Decimal, options: Intl.NumberFormatOptions) =>
   new Intl.NumberFormat("en-US", options).format(n as Intl.StringNumericLiteral);
 
-/** A price per token: $1.0846, $106.74, $107. */
+/** A price per token: $1.0846, $106.74, $107. One too small for four decimals keeps its first digits. */
 export function price(n: Decimal): string {
   const v = Number(n);
   if (Number.isInteger(v)) return `$${format(n, { maximumFractionDigits: 0 })}`;
+  if (Math.abs(v) < 0.0001) return `$${format(n, { maximumSignificantDigits: 2 })}`;
   const digits = v >= 10 ? 2 : 4;
   return `$${format(n, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
@@ -22,6 +23,11 @@ export function tradeSize(n: Decimal): string {
 export const amount = (n: Decimal) => format(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const whole = (n: Decimal) => format(n, { maximumFractionDigits: 0 });
 export const dollars = (n: Decimal) => `$${whole(n)}`;
+
+/** How far a price is from what the bond is worth. */
+export const gapText = (pct: number) =>
+  pct === 0 ? "The same as what it's worth right now"
+    : `${format(Math.abs(pct), { maximumFractionDigits: 2 })}% ${pct < 0 ? "below" : "above"} what it's worth right now`;
 
 export function ago(secs: number): string {
   if (secs < 60) return "just now";

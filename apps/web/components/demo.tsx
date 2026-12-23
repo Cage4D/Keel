@@ -21,6 +21,9 @@ const RUN_NAMES: Record<RunKind, string> = {
   RESET: "Reset the demo",
 };
 
+/** What a finished borrow did in each pool. Empty when the run didn't record it. */
+const borrowResult = (run: DemoRun) => (run.result ?? {}) as { poolA?: string; poolB?: string };
+
 export function Demo({ bandPct }: { bandPct: number }) {
   const client = useQueryClient();
   const state = useDemoState();
@@ -54,7 +57,7 @@ export function Demo({ bandPct }: { bandPct: number }) {
 
   // The vaults follow the pools: a door opens only when that pool's borrow really went through.
   const paidOutB = pools ? Number(pools[1].adaDebt) > 0 : false;
-  const refusedRun = lastBorrow && (lastBorrow.result as { poolB?: string } | null)?.poolB === "REFUSED" ? lastBorrow.id : null;
+  const refusedRun = lastBorrow && borrowResult(lastBorrow).poolB === "REFUSED" ? lastBorrow.id : null;
   const loaded = pools !== undefined;
   useEffect(() => {
     if (loaded) tellVault({ pools: { pushed, paidA: paidOut, paidB: paidOutB, refused: refusedRun } });
@@ -124,11 +127,11 @@ export function Demo({ bandPct }: { bandPct: number }) {
       <div className="pools">
         <PoolCard
           name="Pool A: market price" lock="No lock" about="Takes any price it's given."
-          pool={pools?.[0]} pushed={pushed} run={lastBorrow}
+          pool={pools?.[0]} run={lastBorrow}
         />
         <PoolCard
           name="Pool B: Keel" lock="Keel's lock" about={`Opens only for a price within ${bandPct}% of what the bond is worth.`}
-          pool={pools?.[1]} pushed={pushed} run={lastBorrow}
+          pool={pools?.[1]} run={lastBorrow}
         />
       </div>
       <p className="s">These buttons send testnet transactions from our demo accounts.</p>
@@ -181,7 +184,7 @@ function Outcome({ start, pushed, borrowed }: {
     );
   }
   if (borrowed) {
-    const { poolA, poolB } = borrowed.result as { poolA?: string; poolB?: string };
+    const { poolA, poolB } = borrowResult(borrowed);
     const expected = poolA === "PAID_OUT" && poolB === "REFUSED";
     return (
       <p>
@@ -198,16 +201,16 @@ function Outcome({ start, pushed, borrowed }: {
   return <p className="s">Start with step 1. No wallet needed.</p>;
 }
 
-function PoolCard({ name, lock, about, pool, pushed, run }: {
+function PoolCard({ name, lock, about, pool, run }: {
   name: string;
   lock: string;
   about: string;
   pool: PoolState | undefined;
-  pushed: boolean;
   run: DemoRun | undefined;
 }) {
   const step = pool && run?.steps.find((s) => s.pool === pool.id);
   const paid = pool && Number(pool.adaDebt) > 0;
+  const source = pool?.usesKeel ? "Keel" : "the market feed";
   return (
     <article className="pool" aria-label={name}>
       <h3>{name}</h3>
@@ -215,8 +218,8 @@ function PoolCard({ name, lock, about, pool, pushed, run }: {
       <p className="st">
         {!pool ? <Waiting width="14ch" />
           : paid ? <mark>Paid out {amount(BORROW_AMOUNT)} USDC</mark>
-            : pool.borrowingPaused ? "Borrowing paused: Keel is giving no price"
-              : pushed ? <mark>{FAKE} accepted</mark> : "Lending at an honest price"}
+            : pool.borrowingPaused ? `Borrowing paused: ${source} is giving no price`
+              : Number(pool.ustryPriceSeen) === Number(ATTACK_PRICE) ? <mark>{FAKE} accepted</mark> : "Lending at an honest price"}
       </p>
       {step && (
         <p className="s">{step.error ?? "The borrow went through."} {step.txHash && <TxLink hash={step.txHash} />}</p>
@@ -237,7 +240,7 @@ function PoolCard({ name, lock, about, pool, pushed, run }: {
           <Figure name="USDC in the pool" value={pool && whole(pool.usdcAvailable)} />
         </dl>
         {pool?.borrowingPaused && (
-          <p className="s">The limit is worked out from what the bond is worth. Nobody can use it until Keel gives a price again.</p>
+          <p className="s">The limit is worked out from what the bond is worth. Nobody can use it until {source} gives a price again.</p>
         )}
         {pool && <p className="s"><SourceLink href={testnetContract(pool.id)}>Pool contract</SourceLink></p>}
       </details>
@@ -279,7 +282,7 @@ function RunLog({ runs, failed, onRetry }: { runs: DemoRun[] | undefined; failed
                 <span>{RUN_NAMES[r.kind]}{r.status === "FAILED" ? " (failed)" : r.status === "DONE" ? "" : " (running)"}</span>
                 <span>
                   {r.steps.map((s) => s.txHash && (
-                    <TxLink key={s.at} hash={s.txHash}>{s.label.replace("Put the market feed back to what the bond is worth", "Put the feed back")}{s.ok ? "" : ": refused"}</TxLink>
+                    <TxLink key={s.at} hash={s.txHash}>{s.label.replace("Put the market feed back to what the bond is worth", "Put the feed back")}{s.ok ? "" : s.error?.startsWith("Refused") ? ": refused" : ": failed"}</TxLink>
                   ))}
                 </span>
               </li>

@@ -1,6 +1,6 @@
 "use client";
 import { useLive } from "@/lib/api";
-import { ago, dayClock, price } from "@/lib/format";
+import { ago, dayClock, gapText, price } from "@/lib/format";
 import { ErrorState, SourceLink, TxLink, Waiting } from "./bits";
 
 /** The last real trade, what the bond is worth, and what Keel says about the two. */
@@ -51,9 +51,7 @@ export function LivePanel() {
             {!data ? <Waiting width="16ch" /> : !verdict ? "—" : (
               <>
                 <b>{verdict.decision === "ACCEPTED" && <span aria-hidden>✓ </span>}{verdict.summary}</b>
-                {gap !== null && (
-                  <small>{Math.abs(gap)}% {gap < 0 ? "below" : "above"} what it&apos;s worth right now</small>
-                )}
+                {gap !== null && <small>{gapText(gap)}</small>}
               </>
             )}
           </dd>
