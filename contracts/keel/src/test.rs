@@ -65,7 +65,7 @@ fn reports_the_gap() {
 }
 
 #[test]
-fn a_weekend_old_value_is_fine_but_a_stuck_one_is_not() {
+fn refuses_a_bond_value_past_its_age_limit() {
     assert!(eval(NAV, NOW, NAV, NOW - 72 * HOUR).accepted);
     assert!(eval(NAV, NOW, NAV, NOW - 96 * HOUR).accepted);
     assert_eq!(why(eval(NAV, NOW, NAV, NOW - 97 * HOUR)), Refusal::NavStale);
@@ -78,6 +78,15 @@ fn refuses_an_old_market_price() {
         why(eval(NAV, NOW - DAY - 1, NAV, NOW)),
         Refusal::MarketStale
     );
+}
+
+#[test]
+fn refuses_prices_from_the_future() {
+    assert!(eval(NAV, NOW + 300, NAV, NOW + 300).accepted);
+    for ts in [NOW + 301, NOW + 10 * 365 * DAY, u64::MAX] {
+        assert_eq!(why(eval(NAV, ts, NAV, NOW)), Refusal::MarketStale);
+        assert_eq!(why(eval(NAV, NOW, NAV, ts)), Refusal::NavStale);
+    }
 }
 
 #[test]
@@ -314,7 +323,7 @@ fn setup() -> T {
             nav: t.nav.address.clone(),
             band_bps: BAND,
             max_market_age: DAY,
-            max_nav_age: 96 * HOUR,
+            max_nav_age: DAY,
         }),
     );
     t.push_nav(NAV);
@@ -361,7 +370,9 @@ fn has_no_price_exactly_when_check_refuses() {
 #[test]
 fn refuses_once_the_bond_value_is_too_old() {
     let t = setup();
-    t.env.ledger().set_timestamp(NOW + 97 * HOUR);
+    t.env.ledger().set_timestamp(NOW + DAY);
+    assert!(t.keel.lastprice(&t.bond()).is_some());
+    t.env.ledger().set_timestamp(NOW + DAY + 1);
     assert_eq!(t.keel.check(&t.bond()).refusal, Refusal::NavStale);
 }
 
@@ -375,7 +386,7 @@ fn a_broken_source_means_no_price_not_a_crash() {
             nav,
             band_bps: BAND,
             max_market_age: DAY,
-            max_nav_age: 96 * HOUR,
+            max_nav_age: DAY,
         })
     };
     t.keel.set_asset(
@@ -464,6 +475,13 @@ fn only_the_admin_sets_rules_and_bad_rules_are_rejected() {
     assert!(t.keel.try_set_asset(&t.bond, &median(0)).is_err());
     assert!(t.keel.try_set_asset(&t.bond, &median(2)).is_err());
     assert!(t.keel.try_set_asset(&t.bond, &median(1)).is_ok());
+    let twice = Mode::Median(Median {
+        sources: vec![&t.env, t.market(), t.market()],
+        max_age: DAY,
+        max_deviation_bps: 100,
+        min_agree: 2,
+    });
+    assert!(t.keel.try_set_asset(&t.bond, &twice).is_err());
     t.env.set_auths(&[]);
     assert!(t.keel.try_set_asset(&t.bond, &Mode::Fixed(USD)).is_err());
 }

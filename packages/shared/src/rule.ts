@@ -24,6 +24,8 @@ export type Verdict = {
 };
 
 const BPS = 10_000n;
+/** How far ahead of the ledger a source's clock may run. */
+const MAX_CLOCK_SKEW_SECS = 300;
 const I32_MAX = 2n ** 31n - 1n;
 const I32_MIN = -(2n ** 31n);
 const abs = (n: bigint) => (n < 0n ? -n : n);
@@ -39,7 +41,8 @@ export function evaluateNav(
   const refuse = (refusal: Refusal, gapBps: number | null = null): Verdict => ({
     accepted: false, price: null, timestamp: null, market, nav, gapBps, refusal,
   });
-  const fresh = (price: bigint, ts: number, maxAge: number) => price > 0n && Math.max(0, now - ts) <= maxAge;
+  const fresh = (price: bigint, ts: number, maxAge: number) =>
+    price > 0n && Math.max(0, now - ts) <= maxAge && ts <= now + MAX_CLOCK_SKEW_SECS;
 
   if (!fresh(nav, input.navTs, input.maxNavAgeSecs)) return refuse("NAV_STALE");
   if (!fresh(market, input.marketTs, input.maxMarketAgeSecs)) return refuse("MARKET_STALE");

@@ -280,10 +280,18 @@ fn valid(mode: &Mode) -> bool {
             r.min_agree > 0
                 && r.min_agree <= r.sources.len()
                 && r.sources.len() <= MAX_SOURCES
+                && all_different(&r.sources)
                 && r.max_age > 0
                 && r.max_deviation_bps < rules::BPS as u32
         }
     }
+}
+
+/// A source listed twice would count as two that agree.
+fn all_different(sources: &Vec<Source>) -> bool {
+    (0..)
+        .zip(sources.iter())
+        .all(|(i, s)| sources.first_index_of(&s) == Some(i))
 }
 
 #[cfg(test)]

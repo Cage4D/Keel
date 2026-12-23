@@ -5,6 +5,8 @@ use feed_types::PriceData;
 use soroban_sdk::{contracttype, Env, Vec};
 
 pub const BPS: i128 = 10_000;
+/// How far ahead of the ledger a source's clock may run.
+const MAX_CLOCK_SKEW_SECS: u64 = 300;
 
 /// Why Keel gave no price. The SDK can't put an integer enum inside an `Option`,
 /// so an accepted price carries `NotRefused`.
@@ -61,9 +63,11 @@ impl Verdict {
     }
 }
 
-/// A price counts only if it's positive and no older than `max_age`.
+/// A price counts only if it's positive, no older than `max_age`, and not from the future.
 fn fresh(p: &Option<PriceData>, max_age: u64, now: u64) -> bool {
-    matches!(p, Some(p) if p.price > 0 && now.saturating_sub(p.timestamp) <= max_age)
+    matches!(p, Some(p) if p.price > 0
+        && now.saturating_sub(p.timestamp) <= max_age
+        && p.timestamp <= now.saturating_add(MAX_CLOCK_SKEW_SECS))
 }
 
 /// Is `diff` more than `bps` of `of`? Exact; an overflow counts as "yes".
