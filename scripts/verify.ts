@@ -9,7 +9,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { Address, xdr } from "@stellar/stellar-sdk";
+import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
 import { formatUnits, parseUnits, type ReplayPoint } from "@keel/shared";
 import { BLEND_WASM, DEMO, ETHERFUSE_NAV_URL, MAINNET, USTRY_RULES } from "../config/assets";
 import { loadDeployment, ROOT } from "./lib";
@@ -130,11 +130,16 @@ const CHECKS: [claim: string, check: () => Promise<string>][] = [
   }],
 
   ["The fingerprint on Stellar matches Etherfuse's exact response", async () => {
-    const stored = await onchainNav();
-    type Reading = { id: string; bodySha256: string };
+    type Reading = { id: string; bodySha256: string; onchainTx: string | null };
     const { data: readings } = await getJson<{ data: Reading[] }>(`${SITE}/api/v1/nav?limit=100`);
-    const reading = readings.find((r) => r.bodySha256 === stored?.sha256);
-    if (!reading) throw new Error("the site doesn't have the response behind the value on Stellar");
+    const reading = readings.find((r) => r.onchainTx);
+    if (!reading) throw new Error("the site has no reading that was written to Stellar");
+    // Check it against the transaction that wrote it. Someone else may have written a newer value since.
+    type Tx = { successful: boolean; envelope_xdr: string };
+    const tx = await getJson<Tx>(`${HORIZON_TESTNET}/transactions/${reading.onchainTx}`);
+    const written = Buffer.from(tx.envelope_xdr, "base64");
+    must(tx.successful && written.includes(Buffer.from(StrKey.decodeContract(d.keelNavId))), "that transaction didn't write a value");
+    must(written.includes(Buffer.from(reading.bodySha256, "hex")), "Stellar has a different fingerprint");
     const { data } = await getJson<{ data: { body: string } }>(`${SITE}/api/v1/nav/${reading.id}/raw`);
     const hash = createHash("sha256").update(data.body).digest("hex");
     must(hash === reading.bodySha256, "the hashes differ");
