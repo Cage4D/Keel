@@ -6,7 +6,7 @@ On 22 February 2026, one $5.35 trade on the Stellar DEX made USTRY, a tokenized 
 
 Keel is a price source that Blend pools can use without changing Blend. It passes the market price through only while that price is within 3% of what the bond's issuer says it is worth. Otherwise it gives no price, and the pool can't lend.
 
-Built for Stellar Hacks: Full Orbit. **Status:** the contracts, the pools, the API and the replay work today. The website is next.
+Built for Stellar Hacks: Full Orbit. **Status:** everything below works today, including the site. Its 3D scenes are next.
 
 ## Check it yourself
 
