@@ -12,8 +12,6 @@ const PHONE = "(max-width: 800px) or ((max-width: 1100px) and (orientation: port
 const CHIP = 240;
 /** How much of the scene, in the model's units, the two-pool slot has to hold. */
 const PAIR = { tall: 5.3, openDoor: 4.9 };
-/** How far past the top of the screen the pair's slot is before the pair counts as gone, in pixels. */
-const CLEAR = 40;
 /** tan of half the camera's 24 degree angle, doubled: the scene's height at distance 1. */
 const VIEW = 2 * Math.tan(THREE.MathUtils.degToRad(12));
 
@@ -89,8 +87,6 @@ export async function startVault(
   let timeline = gsap.timeline({ paused: true });
   let trigger: ScrollTrigger | undefined;
   let ends: { section: HTMLElement; at: number; top: number; bottom: number }[] = [];
-  /** When the two pools start to give way to the next section, on the timeline. */
-  let leaveAt = Infinity;
   let active = -1;
   const build = () => {
     trigger?.kill();
@@ -108,14 +104,7 @@ export async function startVault(
       const box = section.getBoundingClientRect();
       const top = box.top + scrollY;
       const dwell = Math.max(1, box.height - H);
-      let from = Math.max(0, top - H * 0.95);
-      const to = from + H * 0.9;
-      if (sections[i - 1]?.dataset.key === "try" && slot) {
-        // The pair scrolls away with its slot, so nothing changes until it's off the screen.
-        from = clamp(slot.getBoundingClientRect().bottom + scrollY + CLEAR, from, to - H * 0.3);
-        leaveAt = from;
-      }
-      if (i > 0) tl.to(state, { ...keyState(name), duration: to - from, ease: "power2.inOut" }, from);
+      if (i > 0) tl.to(state, { ...keyState(name), duration: H * 0.9, ease: "power2.inOut" }, Math.max(0, top - H * 0.95));
       MOVES[name]?.(tl, state, top, dwell, spots.bolts);
       for (const [id, from, to] of tagsOf(section)) {
         tl.to(labelled, { [id]: 1, duration: Math.min(H * 0.18, dwell * 0.12) }, top + dwell * from);
@@ -318,23 +307,16 @@ export async function startVault(
     let x = -(phone ? Math.max(0, state.shift - 0.22) * 2.8 : state.shift) * W;
     let y = phone ? H * 0.22 : 0;
     let apart = 2.7;
-    const leaving = twin > 0 && timeline.time() > leaveAt;
-    const gone = leaving && slot !== null && slot.getBoundingClientRect().bottom < -CLEAR;
-    if (gone) {
-      // The pair left through the top. One vault comes back in from the right edge, level, instead of dropping after it.
-      x -= 1.1 * twin * W;
-      apart = 0;
-    } else if (twin > 0 && slot) {
-      const there = leaving ? 1 : twin;
+    if (twin > 0 && slot) {
       // The pair stands in its slot on the page, each vault above its own pool, whatever the screen size.
       const box = slot.getBoundingClientRect();
       // Pool A's door swings out to the left, so that side needs room. A phone gets some by standing both further right.
       const nudge = phone ? 0.75 : 0;
       const unit = Math.min(box.height / PAIR.tall, (box.left + box.width / 4) / (PAIR.openDoor - nudge));
       apart = box.width / 4 / unit;
-      dist = lerp(dist, H / (VIEW * unit), there);
-      x = lerp(x, W / 2 - (box.left + box.width / 2 + nudge * unit), there);
-      y = lerp(y, H / 2 - (box.top + box.height / 2), there);
+      dist = lerp(dist, H / (VIEW * unit), twin);
+      x = lerp(x, W / 2 - (box.left + box.width / 2 + nudge * unit), twin);
+      y = lerp(y, H / 2 - (box.top + box.height / 2), twin);
     }
     camera.position.set(
       state.tx + dist * Math.sin(az) * Math.cos(el),
@@ -345,7 +327,7 @@ export async function startVault(
     camera.setViewOffset(W, H, x, y, W, H);
 
     const shake = reduced ? 0 : (state.shake + poolB.shake * twin) * 0.05;
-    vault.rig.position.set(apart * (leaving ? 1 : twin) + (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0);
+    vault.rig.position.set(apart * twin + (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0);
     second.rig.position.x = -apart;
     const ground = mix(LIGHT.ground, DARK.ground, state.dark);
     const ink: Rgb = [state.r, state.g, state.b];
@@ -355,10 +337,10 @@ export async function startVault(
       wheel: state.wheel + intro.wheel + poolB.wheel * twin,
       small: state.small + replay.small + poolB.small * twin,
       retract: state.retract + intro.retract + poolB.retract * twin,
-      bolts: state.bolts, visible: leaving && !gone ? twin : 1, flash: Math.max(replay.flash, poolB.flash * twin), ink, ground,
+      bolts: state.bolts, visible: 1, flash: Math.max(replay.flash, poolB.flash * twin), ink, ground,
     });
     // Pool A has no lock.
-    second.apply({ ...poolA, bolts: 0, visible: gone ? 0 : twin, ink, ground });
+    second.apply({ ...poolA, bolts: 0, visible: twin, ink, ground });
 
     const look = css(ground);
     paint(look);

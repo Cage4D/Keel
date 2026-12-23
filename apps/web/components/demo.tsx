@@ -287,7 +287,7 @@ function RunLog({ runs, failed, onRetry }: { runs: DemoRun[] | undefined; failed
       {!runs
         ? failed ? <ErrorState message="Recent runs didn't load." onRetry={onRetry} /> : <p className="s">Loading…</p>
         : runs.length === 0 ? <p className="s">No runs yet. Yours will be the first.</p> : (
-          <ol data-lenis-prevent>
+          <ol>
             {runs.map((r) => (
               <li key={r.id}>
                 <time dateTime={r.createdAt}>{dayClock(r.createdAt)} UTC</time>
