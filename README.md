@@ -8,9 +8,19 @@ Keel is a price source that Blend pools can use without changing Blend. It passe
 
 **Try it: [keel-kappa-bice.vercel.app](https://keel-kappa-bice.vercel.app).** No wallet or account needed. To set it up for your own pool, read [the guide](https://keel-kappa-bice.vercel.app/docs).
 
+**Who it's for:** teams that run Blend lending pools, and issuers who want their bonds accepted as collateral.
+
 Built for Stellar Hacks: Full Orbit. **Status:** everything below works today.
 
 ## Check it yourself
+
+### Every claim: one command, no keys, no database
+
+```bash
+pnpm install && pnpm verify
+```
+
+It checks on Stellar that the attack trade happened, that Keel refuses its price, that both demo pools run Blend's own code and differ only in their price source, and that the bond's value matches its issuer's. It sends no transactions. [AGENTS.md](AGENTS.md) lists each claim with the code behind it.
 
 ### The replay: no keys, no database
 
@@ -86,6 +96,13 @@ Stellar archives contracts that nobody extends. These last until about 20 June 2
 - **Blend** is our own deployment of Blend v2, unmodified. It uses the code hashes Blend publishes for testnet, listed in [config/assets.ts](config/assets.ts). Blend's own testnet backstop needs tokens only Blend can issue.
 - **Estimated:** what the bond was worth in the past. Etherfuse publishes only today's value, so the replay works back from it using the published yearly rate.
 - **Replay prices** are single trades. The pool that was attacked read a feed that Reflector updates from those trades.
+
+## Not done yet
+
+- **Testnet only, and not audited.** Don't put real money behind it.
+- **One source for the bond's value.** RedStone had no USTRY feed on Stellar testnet when we checked on 23 December 2026.
+- **One account writes that value to Stellar, and we control it.** Anyone can check what it writes, but nothing stops it writing a wrong value.
+- **Not tested** on a real phone or with a screen reader. We used browser emulation and automated accessibility checks.
 
 ## How Keel decides
 

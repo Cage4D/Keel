@@ -39,6 +39,7 @@ export const Footer = () => (
       <h2>Code</h2>
       <ul>
         <li><SourceLink href={GITHUB}>GitHub</SourceLink></li>
+        <li><a href="/llms.txt">This site as plain text</a></li>
         <li>Built by Cage4D</li>
       </ul>
     </div>

@@ -108,6 +108,9 @@ export default function Home() {
             exceeds {band}%, Keel gives the pool no price, and the pool can&apos;t lend.
           </p>
           <LivePanel />
+          <noscript>
+            <p>Live numbers need JavaScript. You can also read them <a className="link" href="/api/v1/live">from the API</a>.</p>
+          </noscript>
           <TryNumbers attack={{ market: summary.attackMarketUsd, worth: Number(summary.navAtAttack).toFixed(4) }} />
           <Labels items={[
             { title: "The price", text: "What the pool is told USTRY is worth." },

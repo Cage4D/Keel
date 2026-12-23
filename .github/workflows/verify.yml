@@ -1,0 +1,27 @@
+# Follows AGENTS.md on a clean machine: no keys, no database.
+# Run by hand, because it depends on Stellar, Etherfuse and the live site being up.
+name: Verify claims
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: stellar/stellar-cli@v30.0.1
+      # The version the deployed contracts were built with. Another gives other hashes.
+      - run: rustup toolchain install 1.99.1 --profile minimal --target wasm32v1-none && rustup default 1.99.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm contracts:build
+      - run: pnpm verify
+      - run: pnpm replay
+      - run: git diff --exit-code data/replay/result.json
