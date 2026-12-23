@@ -44,10 +44,10 @@ Both are Blend v2 pools on Stellar testnet, with the same tokens, the same limit
 
 | Step | Result | Transaction |
 |---|---|---|
-| Set the market feed to $107 | | [187a8ac5…](https://stellar.expert/explorer/testnet/tx/187a8ac5486a3db428a94ef1f9030f1ff25a62a000d4c08d81c19b04de358bb0) |
-| Borrow from Pool A, which trusts the market price | **Paid out** | [4551370c…](https://stellar.expert/explorer/testnet/tx/4551370cc287657a5b2499006695c201b616b538a478d87c5f8ca2b0693a4271) |
-| Borrow from Pool B, which uses Keel | **Refused** | [8c780fbf…](https://stellar.expert/explorer/testnet/tx/8c780fbfc0a115fb3b7fa82b8f64221d7a00128961a03e1b89338b204610427c) |
-| Put the feed back and repay | | [49db9361…](https://stellar.expert/explorer/testnet/tx/49db93614b98e9be1d3861b73bff5a8c2857ab8499195d08b10f869ad56118c3), [50757cc4…](https://stellar.expert/explorer/testnet/tx/50757cc4da32ba2a643b9012afbba7edcdcd20bedec398370bb627860e202cdd) |
+| Set the market feed to $107 | | [0c1f9f52…](https://stellar.expert/explorer/testnet/tx/0c1f9f5232e3f07c72de075ed39af49b86fa0919976567fc772724172b98fca8) |
+| Borrow from Pool A, which trusts the market price | **Paid out** | [a67aa352…](https://stellar.expert/explorer/testnet/tx/a67aa352a5b0712b84d391a44d71a2abd0bae2b8398b8e091c78f34a2c7da291) |
+| Borrow from Pool B, which uses Keel | **Refused** | [6d58a7f6…](https://stellar.expert/explorer/testnet/tx/6d58a7f6226f3d2a7c8d5b90f466cf6d179dfb5337e2c10ae772eab481178479) |
+| Repay and put the feed back | | [d0c6e058…](https://stellar.expert/explorer/testnet/tx/d0c6e05805e54bd3a5c5e174bf5b09d6a2555688a86bd7f0b46ca5614061a2d9), [eabd2dd1…](https://stellar.expert/explorer/testnet/tx/eabd2dd1ef14a9c1eaa02c7b789cb3c5470b11aa6eb234be7c8eb4a027913998) |
 
 ## How to run
 
@@ -79,11 +79,11 @@ This runs the contract tests, including property tests of the 3% rule, and the T
 
 | Contract | ID |
 |---|---|
-| Keel | [`CAH7KMJLOL2J5A2KLS7ZGQVE5XIKJAMEMVUIJPFRYACWPLO5GRRAWJUO`](https://stellar.expert/explorer/testnet/contract/CAH7KMJLOL2J5A2KLS7ZGQVE5XIKJAMEMVUIJPFRYACWPLO5GRRAWJUO) |
+| Keel | [`CAKUQJNZGAVM4VUWSZOSVXOUUQJFKE5J2IY3ERF74HTDVOOGAVWJAAUA`](https://stellar.expert/explorer/testnet/contract/CAKUQJNZGAVM4VUWSZOSVXOUUQJFKE5J2IY3ERF74HTDVOOGAVWJAAUA) |
 | Bond value store | [`CC2B4OAK4Z2QARYASDQNWQSHQ7FNWIGSYETQC5DFELNRI5WE3BYWU566`](https://stellar.expert/explorer/testnet/contract/CC2B4OAK4Z2QARYASDQNWQSHQ7FNWIGSYETQC5DFELNRI5WE3BYWU566) |
 | Market feed (we control this one, for the demo) | [`CCOWA753T3OZNZFCKABKCQTQ3L2TB6HRYT5BEXEOIL2FHBT2EOC3UMB7`](https://stellar.expert/explorer/testnet/contract/CCOWA753T3OZNZFCKABKCQTQ3L2TB6HRYT5BEXEOIL2FHBT2EOC3UMB7) |
 | Pool A: market price | [`CC4H5K5Q2FKV3MBEO54VKJPO3AYB6Y4RFZHAT372UJRSUKML2PCEFJTC`](https://stellar.expert/explorer/testnet/contract/CC4H5K5Q2FKV3MBEO54VKJPO3AYB6Y4RFZHAT372UJRSUKML2PCEFJTC) |
-| Pool B: Keel | [`CAES7DFGYIBBKRFAK34PB7DPDJBJ32T5RKNMZZ4SYQ5WV76SYQ7FAAHL`](https://stellar.expert/explorer/testnet/contract/CAES7DFGYIBBKRFAK34PB7DPDJBJ32T5RKNMZZ4SYQ5WV76SYQ7FAAHL) |
+| Pool B: Keel | [`CABUKOMCZEYPAXUWMIKHKDKYKMV2RFHRTIS5U6ANVARYDQD67HP2SF33`](https://stellar.expert/explorer/testnet/contract/CABUKOMCZEYPAXUWMIKHKDKYKMV2RFHRTIS5U6ANVARYDQD67HP2SF33) |
 
 Every setup transaction is in [config/deployment.testnet.json](config/deployment.testnet.json).
 

@@ -22,8 +22,8 @@ const HORIZON = "https://horizon.stellar.org";
 const HORIZON_TESTNET = "https://horizon-testnet.stellar.org";
 const BLEND_HASHES = "https://raw.githubusercontent.com/blend-capital/blend-utils/main/testnet.contracts.json";
 /** The attack on both pools listed in the README. */
-const PAID_OUT = "4551370cc287657a5b2499006695c201b616b538a478d87c5f8ca2b0693a4271";
-const REFUSED = "8c780fbfc0a115fb3b7fa82b8f64221d7a00128961a03e1b89338b204610427c";
+const PAID_OUT = "a67aa352a5b0712b84d391a44d71a2abd0bae2b8398b8e091c78f34a2c7da291";
+const REFUSED = "6d58a7f6226f3d2a7c8d5b90f466cf6d179dfb5337e2c10ae772eab481178479";
 
 const d = loadDeployment();
 const now = () => Math.floor(Date.now() / 1000);
