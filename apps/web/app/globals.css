@@ -407,3 +407,17 @@ html[data-vault=on] .chips { display: block; position: fixed; inset: 0 0 auto; h
   html[data-vault] .slot { height: 160px; }
   .outcome { min-height: 56px; }
 }
+
+/*
+ * Small phones: the page scrolls without stopping. Each section opens with a gap where the vault moves,
+ * and its text then rides up over it. The engine times the parts to that gap.
+ */
+@media (max-width: 640px) {
+  .nav, html[data-vault] .nav { background: var(--ground); border-bottom: 1px solid var(--nav-line); }
+  .nav { --nav-line: rgb(255 255 255 / .75); }
+  html[data-vault] .box { position: relative; top: auto; }
+  html[data-vault] section[data-key]:has(> .box) {
+    --gap: 90vh; min-height: 0; padding-top: var(--gap); scroll-margin-top: calc(40vh - var(--gap));
+  }
+  html[data-vault] section[data-key=replay]:has(> .box) { scroll-margin-top: calc(var(--nav) - var(--gap)); }
+}

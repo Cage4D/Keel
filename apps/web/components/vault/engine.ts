@@ -9,6 +9,8 @@ import { DARK, KEYS, LIGHT, MOVES, TAGS, type Rgb, type Spot, type State, type T
 
 /** Phones and upright tablets. The same rule as the phone layout in globals.css. */
 const PHONE = "(max-width: 800px) or ((max-width: 1100px) and (orientation: portrait))";
+/** Small phones only: text never stops while it scrolls. The same rule as in globals.css. */
+const FLOW = "(max-width: 640px)";
 const CHIP = 240;
 /** On phones the vault stands whole between the menu and the text, which stays this far down. The same as in globals.css. */
 const BAND = { nav: 72, end: 0.4 };
@@ -79,6 +81,7 @@ export async function startVault(
   let W = 1;
   let H = 1;
   let phone = false;
+  let flow = false;
   let ratio = Math.min(devicePixelRatio, 2);
   /** Where the hero's still picture stands on phones. The vault takes its place exactly. */
   let hero = { middle: 0, height: 1 };
@@ -86,6 +89,7 @@ export async function startVault(
     W = stage.clientWidth;
     H = stage.clientHeight;
     phone = matchMedia(PHONE).matches;
+    flow = matchMedia(FLOW).matches;
     renderer.setPixelRatio(ratio);
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
@@ -113,20 +117,28 @@ export async function startVault(
       const name = section.dataset.key!;
       const box = section.getBoundingClientRect();
       const top = box.top + scrollY;
-      const dwell = Math.max(1, box.height - H);
-      if (i > 0) tl.to(state, { ...keyState(name), duration: H * 0.9, ease: "power2.inOut" }, Math.max(0, top - H * 0.95));
-      MOVES[name]?.(tl, state, top, dwell, spots.bolts);
+      // Where the text stays put, the parts move for as long as it does. Where it never stops, they move in the
+      // gap above it: from when the last section's text has gone under the menu until this one's covers the vault.
+      const gap = flow && section.querySelector(".box") ? parseFloat(getComputedStyle(section).paddingTop) : 0;
+      const start = gap ? top - H * 0.1 : top;
+      const dwell = gap ? gap - H * 0.15 : Math.max(1, box.height - H);
+      // The one vault becomes the pair while the text above hides it, and before the pair's own place is on screen.
+      const swap = flow && name === "try";
+      const turn = H * (swap ? 0.05 : gap ? 0.5 : 0.9);
+      const before = H * (swap ? 0.6 : gap ? 0 : 0.05);
+      if (i > 0) tl.to(state, { ...keyState(name), duration: turn, ease: "power2.inOut" }, Math.max(0, start - before - turn));
+      MOVES[name]?.(tl, state, start, dwell, spots.bolts);
       for (const [id, from, to] of tagsOf(section)) {
-        tl.to(labelled, { [id]: 1, duration: Math.min(H * 0.18, dwell * 0.12) }, top + dwell * from);
-        tl.to(labelled, { [id]: 0, duration: Math.min(H * 0.12, dwell * 0.08) }, top + dwell * to);
+        tl.to(labelled, { [id]: 1, duration: Math.min(H * 0.18, dwell * 0.12) }, start + dwell * from);
+        tl.to(labelled, { [id]: 0, duration: Math.min(H * 0.12, dwell * 0.08) }, start + dwell * to);
       }
-      return { section, at: top + dwell, top, bottom: top + box.height };
+      return { section, at: start + dwell, top, bottom: top + box.height };
     });
     const length = document.documentElement.scrollHeight - innerHeight;
     tl.set({}, {}, Math.max(length, tl.duration()));
     if (reduced) return;
     trigger = ScrollTrigger.create({
-      start: 0, end: () => tl.duration(), animation: tl, scrub: 1, invalidateOnRefresh: false,
+      start: 0, end: () => tl.duration(), animation: tl, scrub: flow ? 0.4 : 1, invalidateOnRefresh: false,
     });
     trigger.refresh();
     trigger.getTween()?.progress(1);
