@@ -416,8 +416,12 @@ html[data-vault=on] .chips { display: block; position: fixed; inset: 0 0 auto; h
   .nav, html[data-vault] .nav { background: var(--ground); border-bottom: 1px solid var(--nav-line); }
   .nav { --nav-line: rgb(255 255 255 / .75); }
   html[data-vault] .box { position: relative; top: auto; }
-  html[data-vault] section[data-key]:has(> .box) {
-    --gap: 90vh; min-height: 0; padding-top: var(--gap); scroll-margin-top: calc(40vh - var(--gap));
+  html[data-vault] section[data-key]:is(.close, :has(> .box)) {
+    --gap: 60vh; min-height: 0; padding-top: var(--gap); scroll-margin-top: calc(64vh - var(--gap));
   }
+  html[data-vault] section[data-key]:is(.close, [data-key=incident], [data-key=nokeel]) { --gap: 70vh; }
   html[data-vault] section[data-key=replay]:has(> .box) { scroll-margin-top: calc(var(--nav) - var(--gap)); }
+  /* The vault is out of sight here, so there's no gap to leave for it. Its text hides the vault turning for the close. */
+  html[data-vault] section[data-key=evidence] { display: block; min-height: 0; padding-top: 0; }
+  html[data-vault] section[data-key=evidence] > .wide { margin: 0 calc(-1 * var(--gutter)); padding: 88px var(--gutter) 64px; background: var(--ground); }
 }

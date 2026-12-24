@@ -12,7 +12,7 @@ const PHONE = "(max-width: 800px) or ((max-width: 1100px) and (orientation: port
 /** Small phones only: text never stops while it scrolls. The same rule as in globals.css. */
 const FLOW = "(max-width: 640px)";
 const CHIP = 240;
-/** On phones the vault stands whole between the menu and the text, which stays this far down. The same as in globals.css. */
+/** On upright tablets the vault stands whole between the menu and the text, which stays this far down. The same as in globals.css. */
 const BAND = { nav: 72, end: 0.4 };
 /** The closed vault's height in the model's units, with a little air. */
 const TALL = 4.7;
@@ -118,15 +118,24 @@ export async function startVault(
       const box = section.getBoundingClientRect();
       const top = box.top + scrollY;
       // Where the text stays put, the parts move for as long as it does. Where it never stops, they move in the
-      // gap above it: from when the last section's text has gone under the menu until this one's covers the vault.
+      // gap above it: from when the last section's text uncovers the vault until this one's covers it.
       const gap = flow && section.querySelector(".box") ? parseFloat(getComputedStyle(section).paddingTop) : 0;
-      const start = gap ? top - H * 0.1 : top;
-      const dwell = gap ? gap - H * 0.15 : Math.max(1, box.height - H);
-      // The one vault becomes the pair while the text above hides it, and before the pair's own place is on screen.
-      const swap = flow && name === "try";
-      const turn = H * (swap ? 0.05 : gap ? 0.5 : 0.9);
-      const before = H * (swap ? 0.6 : gap ? 0 : 0.05);
-      if (i > 0) tl.to(state, { ...keyState(name), duration: turn, ease: "power2.inOut" }, Math.max(0, start - before - turn));
+      // The hero's text is above the vault, so what follows the hero waits for that text to leave.
+      const lead = H * (i === 1 ? 0.2 : 0.45);
+      const start = gap ? top - lead : top;
+      const dwell = gap ? gap - H * 0.5 + lead : Math.max(1, box.height - H);
+      const { dark, r, g, b, ...camera } = keyState(name);
+      const ink = { dark, r, g, b };
+      if (flow && !gap && i > 0) {
+        // One vault becomes two, or two become one, while neither is on screen. The last one turns behind the text above.
+        if (name === "close") tl.to(state, { ...camera, duration: H * 0.9, ease: "power2.inOut" }, Math.max(0, top - H * 0.95));
+        else tl.set(state, camera, Math.max(0, top - H * (name === "try" ? 0.67 : 0.6)));
+        // The colours change late and fast, so the text above stays readable.
+        tl.to(state, { ...ink, duration: H * 0.3, ease: "power2.inOut" }, Math.max(0, top - H * 0.6));
+      } else if (i > 0) {
+        const turn = H * (gap ? 0.3 : 0.9);
+        tl.to(state, { ...camera, ...ink, duration: turn, ease: "power2.inOut" }, Math.max(0, start - turn - (gap ? 0 : H * 0.05)));
+      }
       MOVES[name]?.(tl, state, start, dwell, spots.bolts);
       for (const [id, from, to] of tagsOf(section)) {
         tl.to(labelled, { [id]: 1, duration: Math.min(H * 0.18, dwell * 0.12) }, start + dwell * from);
@@ -333,8 +342,8 @@ export async function startVault(
       const unit = Math.min(band, W * 0.8) / TALL;
       // Close-ups only lean in a little here, so the whole vault stays in view.
       dist = lerp((H / (VIEW * unit)) * clamp(state.dist / 13, 0.92, 1.08), (H * KEYS.hero!.dist) / (hero.height * HERO_FILL), state.below);
-      // It scrolls up with the hero, then stays under the menu.
-      y = H / 2 - Math.max(BAND.nav + band / 2, hero.middle - scrollY);
+      // It scrolls up with the hero, then stays: mid-screen where the text passes over it, else under the menu.
+      y = H / 2 - Math.max(flow ? H / 2 : BAND.nav + band / 2, hero.middle - scrollY);
     }
     let apart = 2.7;
     if (twin > 0 && slot) {
