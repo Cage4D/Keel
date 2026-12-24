@@ -10,6 +10,12 @@ import { DARK, KEYS, LIGHT, MOVES, TAGS, type Rgb, type Spot, type State, type T
 /** Phones and upright tablets. The same rule as the phone layout in globals.css. */
 const PHONE = "(max-width: 800px) or ((max-width: 1100px) and (orientation: portrait))";
 const CHIP = 240;
+/** On phones the vault stands whole between the menu and the text, which stays this far down. The same as in globals.css. */
+const BAND = { nav: 72, end: 0.4 };
+/** The closed vault's height in the model's units, with a little air. */
+const TALL = 4.7;
+/** How much larger than its box the hero's still picture is drawn, on phones. The same as in globals.css. */
+const HERO_FILL = 1.3;
 /** How much of the scene, in the model's units, the two-pool slot has to hold. */
 const PAIR = { tall: 5.3, openDoor: 4.9 };
 /** tan of half the camera's 24 degree angle, doubled: the scene's height at distance 1. */
@@ -58,7 +64,7 @@ export async function startVault(
     const k = KEYS[name]!;
     const { x: tx, y: ty, z: tz } = spots[k.at];
     const [r, g, b] = k.ink;
-    return { az: k.az, el: k.el, tx, ty, tz, dist: k.dist, shift: k.shift, dark: k.dark, r, g, b, ...k.pose };
+    return { az: k.az, el: k.el, tx, ty, tz, dist: k.dist, shift: k.shift, dark: k.dark, r, g, b, below: 0, ...k.pose };
   };
 
   const state = {} as State;
@@ -74,6 +80,8 @@ export async function startVault(
   let H = 1;
   let phone = false;
   let ratio = Math.min(devicePixelRatio, 2);
+  /** Where the hero's still picture stands on phones. The vault takes its place exactly. */
+  let hero = { middle: 0, height: 1 };
   const resize = () => {
     W = stage.clientWidth;
     H = stage.clientHeight;
@@ -93,8 +101,10 @@ export async function startVault(
     timeline.kill();
     // Text taller than the screen scrolls until its end shows, then stays put.
     for (const box of document.querySelectorAll<HTMLElement>(".box")) {
-      box.style.setProperty("--stick", `${Math.min(H * (phone ? 0.5 : 0.24), H - box.offsetHeight - (phone ? 0 : 24))}px`);
+      box.style.setProperty("--stick", `${Math.min(H * (phone ? BAND.end : 0.24), H - box.offsetHeight - (phone ? 0 : 24))}px`);
     }
+    const still = document.querySelector(".hero .poster")?.getBoundingClientRect();
+    if (phone && still?.height) hero = { middle: still.top + scrollY + still.height / 2, height: still.height };
     Object.assign(state, { door: 0, wheel: 0, small: 0, retract: 0, bolts: 1, shake: 0, twin: 0 }, keyState("hero"));
     for (const id of ids) labelled[id] = 0;
     active = -1;
@@ -301,11 +311,19 @@ export async function startVault(
     const az = rad(state.az + sway);
     const el = rad(state.el);
 
-    // The vault steps back to fit a narrow screen. On a phone it also sits in the top half.
-    let dist = state.dist * clamp((phone ? 0.75 : 1.45) / (W / H), 1, 2.2);
+    // The vault steps back to fit a narrow screen.
+    let dist = state.dist * clamp(1.45 / (W / H), 1, 2.2);
     // There the text needs the full width, so only a vault meant to leave the screen moves sideways.
     let x = -(phone ? Math.max(0, state.shift - 0.22) * 2.8 : state.shift) * W;
-    let y = phone ? H * 0.22 : 0;
+    let y = 0;
+    if (phone) {
+      const band = H * BAND.end - BAND.nav;
+      const unit = Math.min(band, W * 0.8) / TALL;
+      // Close-ups only lean in a little here, so the whole vault stays in view.
+      dist = lerp((H / (VIEW * unit)) * clamp(state.dist / 13, 0.92, 1.08), (H * KEYS.hero!.dist) / (hero.height * HERO_FILL), state.below);
+      // It scrolls up with the hero, then stays under the menu.
+      y = H / 2 - Math.max(BAND.nav + band / 2, hero.middle - scrollY);
+    }
     let apart = 2.7;
     if (twin > 0 && slot) {
       // The pair stands in its slot on the page, each vault above its own pool, whatever the screen size.

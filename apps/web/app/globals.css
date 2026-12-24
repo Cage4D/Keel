@@ -384,21 +384,26 @@ html[data-vault=on] .chips { display: block; position: fixed; inset: 0 0 auto; h
   html[data-vault] section[data-key] { --tall: 100vh; }
 }
 @media (max-width: 800px) or ((max-width: 1100px) and (orientation: portrait)) {
-  .poster { position: static; width: min(100%, 50svh); margin: 0 auto 8px !important; translate: none; }
+  .poster { position: static; width: min(100%, 36svh); margin: 0 auto 8px !important; translate: none; }
   section[data-key], .hero { flex-direction: column; align-items: stretch; justify-content: center; }
+  /* The hero says what Keel is first. The vault stands in the room left below it. */
+  .hero .poster { order: 1; flex: 1 1 200px; min-height: 200px; max-height: 290px; width: 100%; aspect-ratio: auto; margin: auto 0 !important; background-size: auto 130%; }
   html[data-vault] main { z-index: 3; }
   /* Text scrolls under the menu here, so its ground stays solid behind the button. */
   html[data-vault] .nav { background: linear-gradient(var(--ground) 84%, transparent); }
-  html[data-vault] section[data-key] { padding-top: 50vh; }
+  html[data-vault] section[data-key] { padding-top: 40vh; }
   html[data-vault] section[data-key=try] { padding-top: 88px; }
   html[data-vault] section:is(.hero, .close) { align-items: stretch; justify-content: flex-end; }
+  html[data-vault] section.hero[data-key] { --tall: 100svh; justify-content: flex-start; padding-block: var(--nav) 16px; }
   html[data-vault] :is(.hero, .close) > div:not(.poster), html[data-vault] .box, html[data-vault] .right > .box {
     width: calc(100% + 2 * var(--gutter)); margin: 0 calc(-1 * var(--gutter)); padding: 16px var(--gutter) 24px; background: var(--ground);
   }
   html[data-vault] .box { border-top: 1px solid var(--line); }
-  html[data-vault=wait] .hero .poster { position: absolute; top: 28vh; left: 50%; width: 133vw; translate: -50% -50%; }
+  html[data-vault=wait] .hero .poster { width: 100%; }
+  /* Once the 3D draws, the picture only keeps the vault's place. */
+  html[data-vault=on] .hero .poster { display: block !important; visibility: hidden; }
   /* Jumping to a section lands on its text, past the vault. */
-  html[data-vault] section[data-key=replay] { scroll-margin-top: calc(var(--nav) - 50vh); }
+  html[data-vault] section[data-key=replay] { scroll-margin-top: calc(var(--nav) - 40vh); }
   html[data-vault] .slot { height: 160px; }
   .outcome { min-height: 56px; }
 }

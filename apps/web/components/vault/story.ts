@@ -17,6 +17,8 @@ export type State = {
   dark: number; r: number; g: number; b: number;
   /** 0 is one vault, 1 is the two-pool pair. */
   twin: number;
+  /** On phones: 1 for the size it has below the hero's text, 0 for the size it has above the other sections'. */
+  below: number;
 };
 
 export type Spot = "centre" | "small" | "bolts" | "open" | "attack" | "thirty";
@@ -30,7 +32,7 @@ type Key = {
 const SHUT = { door: 0, retract: 0, bolts: 1, small: 0 };
 
 export const KEYS: Record<string, Key> = {
-  hero: { az: 22, el: 6, at: "centre", dist: 14.5, shift: 0.2, dark: 0, ink: BROWN },
+  hero: { az: 22, el: 6, at: "centre", dist: 14.5, shift: 0.2, dark: 0, ink: BROWN, pose: { below: 1 } },
   incident: { az: -12, el: 5, at: "centre", dist: 13, shift: 0.22, dark: 1, ink: PALE_ORANGE },
   rewind: { az: -10, el: 4, at: "centre", dist: 13.5, shift: 0.2, dark: 0, ink: BROWN, pose: SHUT, tags: ["door", "wheel"] },
   check: { az: 26, el: 6, at: "small", dist: 7.6, shift: -0.2, dark: 0, ink: BROWN, tags: [["price", 0, 0.33], ["lock", 0.42, 0.95]] },
