@@ -12,6 +12,19 @@ Keel is a price source that Blend pools can use without changing Blend. It passe
 
 Built for Stellar Hacks: Full Orbit. **Status:** everything below works today.
 
+## How Keel differs from a price guard
+
+A price guard usually compares a price with other market prices. Keel compares it with what the bond is worth.
+
+| Check | What it compares the price with | Where it falls short for a thinly traded bond |
+|---|---|---|
+| Median of several feeds | Other feeds | If they all follow the same market, one fake trade moves them all, and they agree on the wrong price |
+| Limit on sudden jumps | The last price | A price can be walked up in small steps, each within the limit |
+| Average over time | Recent prices | A fake price that nobody trades against pulls the average up |
+| **Keel** | **The value the bond's issuer publishes** | Trading can't move that value, but you have to trust the issuer |
+
+That works only for assets with a published value, such as tokenized treasuries. For the demo's USDC, Keel uses a median too.
+
 ## Check it yourself
 
 ### Every claim: one command, no keys, no database
