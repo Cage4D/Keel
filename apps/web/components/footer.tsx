@@ -7,8 +7,8 @@ export const Footer = () => (
     <div>
       <b className="logo">Keel</b>
       <p className="s">
-        Lending pools that accept tokenized treasuries can&apos;t be drained by a fake price, because the price never
-        strays far from what the bond is actually worth.
+        Keel stops a fake price from draining lending pools that accept tokenized treasuries, by refusing any price more
+        than 3% from what the bond is worth.
       </p>
     </div>
     <div>

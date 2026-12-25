@@ -13,7 +13,7 @@ import { Providers } from "@/components/providers";
 export const metadata: Metadata = {
   title: "Keel keeps a bond's price close to what it's worth",
   description:
-    "Lending pools that accept tokenized treasuries can't be drained by a fake price, because the price never strays far from what the bond is actually worth.",
+    "Keel stops a fake price from draining lending pools that accept tokenized treasuries, by refusing any price more than 3% from what the bond is worth.",
 };
 
 export const viewport: Viewport = { themeColor: "#dfd9d4" };

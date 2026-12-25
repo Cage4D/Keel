@@ -1,6 +1,6 @@
 # Keel
 
-Lending pools that accept tokenized treasuries can't be drained by a fake price, because the price never strays far from what the bond is actually worth.
+Keel stops a fake price from draining lending pools that accept tokenized treasuries, by refusing any price more than 3% from what the bond is worth.
 
 On 22 February 2026, one $5.35 trade on the Stellar DEX made USTRY, a tokenized US treasury, look 100 times more valuable. A Blend lending pool believed it and lost [about $10.97M](https://rekt.news/yieldblox-rekt). BlockSec [traced it](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain) to how the pool was configured, not to a bug in Blend.
 
