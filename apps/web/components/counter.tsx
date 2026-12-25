@@ -1,15 +1,15 @@
 "use client";
 import { ATTACK_PRICE } from "@keel/shared";
-import { useDemoState } from "@/lib/api";
+import { useDemoState, whyFailed } from "@/lib/api";
 import { dollars, price, whole } from "@/lib/format";
 import { ErrorState, Waiting } from "./bits";
 
 /** The same collateral at its real worth and at the fake price. */
 export function Counter({ collateralFactor }: { collateralFactor: number }) {
-  const { data, isError, refetch } = useDemoState();
+  const { data, isError, error, refetch } = useDemoState();
   if (!data && isError) {
     return (
-      <ErrorState message="Stellar testnet isn't answering right now. Try again in a minute." onRetry={() => void refetch()} />
+      <ErrorState message={whyFailed(error)} onRetry={() => void refetch()} />
     );
   }
 

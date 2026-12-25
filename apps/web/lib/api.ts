@@ -1,6 +1,6 @@
 "use client";
 import {
-  ApiError, DemoRun, DemoState, KeelVerdict, LiveView, NavReading, RawReading, ReplayView,
+  ApiError, DemoRun, DemoState, KeelVerdict, LiveView, MainnetView, NavReading, RawReading, ReplayView,
   type CheckInput, type ReplayWindow, type RunKind,
 } from "@keel/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +12,10 @@ export class ApiProblem extends Error {
     super(message);
   }
 }
+
+/** What to tell someone about a failed request. Only our API's own words are fit to show. */
+export const whyFailed = (e: unknown) =>
+  e instanceof ApiProblem ? e.message : "Something went wrong on our side. Try again.";
 
 async function call<T extends z.ZodType>(path: string, schema: T, init?: RequestInit): Promise<z.infer<T>> {
   const res = await fetch(`/api/v1${path}`, init).catch(() => {
@@ -28,6 +32,10 @@ async function call<T extends z.ZodType>(path: string, schema: T, init?: Request
 
 export const useLive = () =>
   useQuery({ queryKey: ["live"], queryFn: () => call("/live", LiveView), refetchInterval: 60_000 });
+
+/** The prices real Blend pools use. */
+export const useMainnet = () =>
+  useQuery({ queryKey: ["mainnet"], queryFn: () => call("/mainnet", MainnetView), refetchInterval: 300_000 });
 
 /** The last values read from the bond's issuer, newest first. */
 export const useReadings = () =>

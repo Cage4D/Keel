@@ -78,7 +78,7 @@ export async function listRuns(limit: number): Promise<DemoRun[]> {
 type Outcome = { txHash?: string | null; error?: string | null };
 
 class Runner {
-  private steps: RunStep[] = [];
+  readonly steps: RunStep[] = [];
   constructor(private readonly id: string) {}
 
   /** Do one step and save it at once, so the page can show it while the run goes on. */
@@ -181,15 +181,18 @@ export async function startRun(kind: RunKind): Promise<DemoRun> {
   }
   const id = randomUUID();
   if (!(await claim(LOCK, id, LOCK_SECS))) {
-    throw new ApiFailure(409, "DEMO_BUSY", "Another visitor is running the demo.", { activeRunId: await holder(LOCK) });
+    throw new ApiFailure(409, "DEMO_BUSY", "A demo run is already going. Wait for it to finish.", { activeRunId: await holder(LOCK) });
   }
   try {
     await db.demoRun.create({ data: { id, kind, status: "RUNNING" } });
     await refreshNavIfOld();
-    const result = await RUNS[kind](new Runner(id));
+    const run = new Runner(id);
+    const result = await RUNS[kind](run);
     const row = await db.demoRun.update({
       where: { id }, data: { status: "DONE", result, finishedAt: new Date() },
     });
+    // There was nothing to do, so there's nothing to keep in the log.
+    if (run.steps.length === 0) await db.demoRun.deleteMany({ where: { id } });
     return runView(row, id);
   } catch (e) {
     if (e instanceof ApiFailure) {

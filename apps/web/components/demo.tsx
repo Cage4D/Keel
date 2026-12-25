@@ -3,7 +3,7 @@ import { ATTACK_PRICE, BORROW_AMOUNT, type DemoRun, type DemoState, type PoolSta
 import { useQueryClient } from "@tanstack/react-query";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ApiProblem, useDemoState, useRun, useRuns, useStartRun } from "@/lib/api";
+import { ApiProblem, useDemoState, useRun, useRuns, useStartRun, whyFailed } from "@/lib/api";
 import { amount, dayClock, dollars, price, whole } from "@/lib/format";
 import { testnetContract } from "@/lib/links";
 import { tellVault } from "@/lib/vault-signals";
@@ -44,13 +44,21 @@ export function Demo({ bandPct }: { bandPct: number }) {
   }, [activeId, client]);
 
   const reason = (kind: RunKind): string | null => {
-    if (!state.data) return "Waiting for the pools.";
+    if (!state.data) return state.isError ? "The pools didn't load." : "Waiting for the pools.";
     if (busy) return "A demo run is in progress.";
     if (kind === "PUSH" && pushed) return "The price is already pushed.";
     if (kind === "BORROW" && !pushed) return "Push the price first.";
     if (kind === "BORROW" && paidOut) return "Ada has already borrowed. Reset the demo first.";
     if (kind === "RESET" && !pushed && !paidOut) return "Nothing to reset yet.";
     return null;
+  };
+
+  // The buttons only lock on the next render, so without this a double click would send two requests.
+  const sending = useRef(false);
+  const run = (kind: RunKind) => {
+    if (sending.current) return;
+    sending.current = true;
+    start.mutate(kind, { onSettled: () => { sending.current = false; } });
   };
 
   const lastBorrow = paidOut ? runs.data?.find((r) => r.kind === "BORROW" && r.status === "DONE") : undefined;
@@ -83,7 +91,7 @@ export function Demo({ bandPct }: { bandPct: number }) {
           </p>
           <div className="feed">
             <span>Market feed (we control this one, for the demo)</span>
-            <b>{!state.data ? <Waiting /> : pushed ? <mark>{price(state.data.feedPriceUsd)}</mark> : price(state.data.feedPriceUsd)}</b>
+            <b>{!state.data ? (state.isError ? "—" : <Waiting />) : pushed ? <mark>{price(state.data.feedPriceUsd)}</mark> : price(state.data.feedPriceUsd)}</b>
           </div>
         </div>
 
@@ -92,7 +100,7 @@ export function Demo({ bandPct }: { bandPct: number }) {
           <div className="outcome" ref={outcome} tabIndex={-1} role="status">
             {busy
               ? <Progress mine={start.isPending} kind={start.isPending ? start.variables : active.data?.kind} run={active.data} />
-              : pools && <Outcome start={start} pushed={pushed} borrowed={lastBorrow} pools={pools} />}
+              : pools && <Outcome start={start} again={run} pushed={pushed} borrowed={lastBorrow} pools={pools} />}
           </div>
           <ol>
             {STEPS.map(({ kind, label }) => {
@@ -101,7 +109,7 @@ export function Demo({ bandPct }: { bandPct: number }) {
                 <li key={kind}>
                   <button
                     className={`btn${next === kind ? " pri" : ""}`} aria-disabled={why !== null}
-                    aria-describedby={why ? `why-${kind}` : undefined} onClick={() => why === null && start.mutate(kind)}
+                    aria-describedby={why ? `why-${kind}` : undefined} onClick={() => why === null && run(kind)}
                   >
                     {label}
                   </button>
@@ -119,7 +127,7 @@ export function Demo({ bandPct }: { bandPct: number }) {
         ? <p className="s">Couldn&apos;t refresh. These are the last numbers we read.</p>
         : (
           <ErrorState
-            message="Stellar testnet isn't answering right now. Try again in a minute."
+            message={whyFailed(state.error)}
             onRetry={() => void state.refetch()}
           />
         ))}
@@ -128,11 +136,11 @@ export function Demo({ bandPct }: { bandPct: number }) {
       <div className="pools">
         <PoolCard
           name="Pool A: market price" lock="No lock" about="Takes any price it's given."
-          pool={pools?.[0]} run={lastBorrow}
+          pool={pools?.[0]} failed={state.isError} run={lastBorrow}
         />
         <PoolCard
           name="Pool B: Keel" lock="Keel's lock" about={`Opens only for a price within ${bandPct}% of what the bond is worth.`}
-          pool={pools?.[1]} run={lastBorrow}
+          pool={pools?.[1]} failed={state.isError} run={lastBorrow}
         />
       </div>
       <p className="s">
@@ -152,7 +160,7 @@ function Progress({ mine, kind, run }: { mine: boolean; kind: RunKind | undefine
         : kind === "RESET" ? "Putting things back…" : "Starting…";
   return (
     <>
-      {!mine && <p>Another visitor is running the demo. Watching their run…</p>}
+      {!mine && <p>A demo run is already going. Watching it…</p>}
       <Steps run={run} />
       <p className="doing"><i aria-hidden />{doing}</p>
     </>
@@ -169,8 +177,9 @@ const Steps = ({ run }: { run: DemoRun | undefined }) => (
   </ul>
 );
 
-function Outcome({ start, pushed, borrowed, pools: [a, b] }: {
+function Outcome({ start, again, pushed, borrowed, pools: [a, b] }: {
   start: ReturnType<typeof useStartRun>;
+  again: (kind: RunKind) => void;
   pushed: boolean;
   borrowed: DemoRun | undefined;
   pools: DemoState["pools"];
@@ -184,7 +193,7 @@ function Outcome({ start, pushed, borrowed, pools: [a, b] }: {
     return (
       <ErrorState
         message={`That didn't go through: ${problem.replace(/\.$/, "")}.`} retry="Try again"
-        onRetry={() => start.variables && start.mutate(start.variables)}
+        onRetry={() => start.variables && again(start.variables)}
       />
     );
   }
@@ -213,13 +222,15 @@ function Outcome({ start, pushed, borrowed, pools: [a, b] }: {
   return <p className="s">Start with step 1. No wallet needed.</p>;
 }
 
-function PoolCard({ name, lock, about, pool, run }: {
+function PoolCard({ name, lock, about, pool, failed, run }: {
   name: string;
   lock: string;
   about: string;
   pool: PoolState | undefined;
+  failed: boolean;
   run: DemoRun | undefined;
 }) {
+  const none = failed ? "—" : <Waiting />;
   const step = pool && run?.steps.find((s) => s.pool === pool.id);
   const paid = pool && Number(pool.adaDebt) > 0;
   const source = pool?.usesKeel ? "Keel" : "the market feed";
@@ -228,7 +239,7 @@ function PoolCard({ name, lock, about, pool, run }: {
       <h3>{name}</h3>
       <p className="s"><b>{lock}.</b> {about}</p>
       <p className="st">
-        {!pool ? <Waiting width="14ch" />
+        {!pool ? (failed ? "—" : <Waiting width="14ch" />)
           : paid ? <mark>Paid out {amount(BORROW_AMOUNT)} USDC</mark>
             : pool.borrowingPaused ? `Borrowing paused: ${source} is giving no price`
               : Number(pool.ustryPriceSeen) === Number(ATTACK_PRICE) ? <mark>{FAKE} accepted</mark> : "Lending at an honest price"}
@@ -237,22 +248,26 @@ function PoolCard({ name, lock, about, pool, run }: {
         <p className="s">{step.error ?? "The borrow went through."} {step.txHash && <TxLink hash={step.txHash} />}</p>
       )}
       <dl>
-        <Figure name="Price this pool sees" value={pool && (pool.ustryPriceSeen ? price(pool.ustryPriceSeen) : "No price")} />
-        <Figure name="Ada can borrow up to" value={pool && <Counting value={Number(pool.adaBorrowLimit)} show={dollars} />} />
-        <Figure name="Ada has borrowed" value={pool && <Counting value={Number(pool.adaDebt)} show={(n) => `${whole(n)} USDC`} />} />
+        <Figure name="Price this pool sees" value={pool ? (pool.ustryPriceSeen ? price(pool.ustryPriceSeen) : "No price") : none} />
+        <Figure
+          name="Ada can borrow up to"
+          value={!pool ? none : pool.borrowingPaused ? "Nothing while paused" : <Counting value={Number(pool.adaBorrowLimit)} show={dollars} />}
+        />
+        <Figure name="Ada has borrowed" value={pool ? <Counting value={Number(pool.adaDebt)} show={(n) => `${whole(n)} USDC`} /> : none} />
       </dl>
       <details className="more">
         <summary>Details</summary>
         <dl>
-          <Figure name="Ada's collateral" value={pool && `${whole(pool.adaCollateral)} Demo USTRY`} />
+          <Figure name="Ada's collateral" value={pool ? `${whole(pool.adaCollateral)} Demo USTRY` : none} />
           <Figure
             name={pool && !pool.ustryPriceSeen ? "Worth, by the bond's value" : "Worth, at this pool's price"}
-            value={pool && dollars(pool.adaCollateralValue)}
+            value={pool ? dollars(pool.adaCollateralValue) : none}
           />
-          <Figure name="USDC in the pool" value={pool && whole(pool.usdcAvailable)} />
+          {pool?.borrowingPaused && <Figure name="Her limit at that value" value={dollars(pool.adaBorrowLimit)} />}
+          <Figure name="USDC in the pool" value={pool ? whole(pool.usdcAvailable) : none} />
         </dl>
         {pool?.borrowingPaused && (
-          <p className="s">The limit is worked out from what the bond is worth. Nobody can use it until {source} gives a price again.</p>
+          <p className="s">Nobody can borrow until {source} gives a price again. Then Ada gets her limit back.</p>
         )}
         {pool && <p className="s"><SourceLink href={testnetContract(pool.id)}>Pool contract</SourceLink></p>}
       </details>
@@ -261,7 +276,7 @@ function PoolCard({ name, lock, about, pool, run }: {
 }
 
 const Figure = ({ name, value }: { name: string; value: ReactNode }) => (
-  <div><dt>{name}</dt><dd>{value ?? <Waiting />}</dd></div>
+  <div><dt>{name}</dt><dd>{value}</dd></div>
 );
 
 /** Count from the old number to the new one, so a jump is something you see. */
