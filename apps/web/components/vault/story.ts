@@ -23,6 +23,8 @@ export type State = {
   below: number;
   /** On wide screens: 1 where the vault has to stay clear of the text beside it, 0 where it needn't. */
   clear: number;
+  /** How wide the text beside the vault is, in pixels. */
+  column: number;
 };
 
 export type Spot = "centre" | "small" | "bolt" | "bolts" | "inside";
@@ -64,7 +66,7 @@ export const KEYS: Record<string, Key> = {
   // The pair is framed by its slot on the page, so only the angle comes from here.
   try: { az: -6, el: 4, at: "centre", dist: 27, shift: 0, dark: 0, ink: BROWN, pose: { twin: 1, clear: 0 }, tags: [["aNo", -0.2, 0.9], ["bLock", -0.2, 0.9]] },
   evidence: { az: 75, el: 8, at: "centre", dist: 13, shift: 0.62, dark: 1, ink: PALE, pose: { twin: 0, clear: 0 } },
-  close: { az: -360, el: 5, at: "centre", dist: 13, shift: -0.22, dark: 0, ink: BROWN, pose: { ...SHUT, wheel: 0, clear: 0 } },
+  close: { az: -360, el: 5, at: "centre", dist: 13, shift: -0.22, dark: 0, ink: BROWN, pose: { ...SHUT, wheel: 0, column: 520 } },
 };
 
 type PartName = "frame" | "drum" | "wheelBig" | "wheelSmall" | "armUpper" | "armLower";

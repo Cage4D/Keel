@@ -28,8 +28,10 @@ const rad = THREE.MathUtils.degToRad;
 const { lerp, clamp } = THREE.MathUtils;
 const mix = (a: Rgb, b: Rgb, t: number) => a.map((c, i) => c + (b[i]! - c) * t) as unknown as Rgb;
 const css = (c: Rgb) => `rgb(${c.map(Math.round).join(" ")})`;
-/** How much of the page's width the text column takes, on either side: the page's gutter and .box's width, as in globals.css. */
-const textEnd = (width: number) => clamp(width * 0.06, 20, 88) - 24 + 470;
+/** What .box's text takes from the page's gutter on, as in globals.css. */
+const COLUMN = 470 - 24;
+/** How much of the page's width a text column takes, on either side. */
+const textEnd = (width: number, column: number) => clamp(width * 0.06, 20, 88) + column;
 const rest = () => ({ door: 0, wheel: 0, small: 0, retract: 0, flash: 0, shake: 0 });
 
 /**
@@ -71,7 +73,7 @@ export async function startVault(
     const k = KEYS[name]!;
     const { x: tx, y: ty, z: tz } = spots[k.at];
     const [r, g, b] = k.ink;
-    return { az: k.az, el: k.el, tx, ty, tz, dist: k.dist, shift: k.shift, dark: k.dark, r, g, b, below: 0, clear: 1, ...k.pose };
+    return { az: k.az, el: k.el, tx, ty, tz, dist: k.dist, shift: k.shift, dark: k.dark, r, g, b, below: 0, clear: 1, column: COLUMN, ...k.pose };
   };
 
   const state = {} as State;
@@ -286,7 +288,10 @@ export async function startVault(
       at.set(...tag.point);
       // A bolt slides through its label's dot. If the dot rode along, the caption would shake with every tick.
       if (part === on.parts.armUpper || part === on.parts.armLower) at.x += on.slid;
-      part.localToWorld(at).project(camera);
+      part.localToWorld(at);
+      // The vault shakes, its labels hold still.
+      if (on === vault) at.sub(jolted);
+      at.project(camera);
       const x = ((at.x + 1) / 2) * W;
       const y = ((1 - at.y) / 2) * H;
       const shown = amount > 0.01 && at.z < 1 && x > 8 && x < W - 8 && y > 80 && y < H - 8;
@@ -379,6 +384,9 @@ export async function startVault(
     }
   };
   let began = -1;
+  let scrolled = { y: scrollY, at: 0 };
+  /** How far the shake has the vault off its place right now. */
+  const jolted = new THREE.Vector3();
   const clear = new THREE.Color();
   const render = (now: number) => {
     if (began < 0) began = now;
@@ -395,10 +403,11 @@ export async function startVault(
     let y = 0;
     if (!phone) {
       // The shots are framed beside the text on a 1440 by 900 screen. With less room there, step back and over.
-      const text = textEnd(W);
-      const step = Math.max(back, ((1440 - textEnd(1440)) / 900) * (H / (W - text)));
+      const text = textEnd(W, state.column);
+      const planned = textEnd(1440, state.column);
+      const step = Math.max(back, ((1440 - planned) / 900) * (H / (W - text)));
       const aside = Math.abs(state.shift);
-      const room = (((0.5 + aside) * 1440 - textEnd(1440)) * H) / 900 / step;
+      const room = (((0.5 + aside) * 1440 - planned) * H) / 900 / step;
       const over = Math.max(0, text + room - (0.5 + aside) * W) * Math.min(1, aside / 0.15);
       back = lerp(back, step, state.clear);
       x -= Math.sign(state.shift) * over * state.clear;
@@ -434,8 +443,12 @@ export async function startVault(
     camera.lookAt(at);
     camera.setViewOffset(W, H, x, y, W, H);
 
-    const shake = reduced ? 0 : (state.shake + poolB.shake * twin) * 0.05;
-    vault.rig.position.set(apart * twin + (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0);
+    // The scroll sets how hard the vault shakes, so it settles when the scrolling stops instead of rattling on.
+    if (scrollY !== scrolled.y) scrolled = { y: scrollY, at: now };
+    const settling = clamp(1 - (now - scrolled.at) / 0.6, 0, 1);
+    const shake = reduced ? 0 : (state.shake * settling + poolB.shake * twin) * 0.05;
+    jolted.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0);
+    vault.rig.position.set(apart * twin, 0, 0).add(jolted);
     second.rig.position.x = -apart;
     const ground = mix(LIGHT.ground, DARK.ground, state.dark);
     const ink: Rgb = [state.r, state.g, state.b];
