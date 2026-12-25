@@ -65,7 +65,9 @@ export const KEYS: Record<string, Key> = {
   counter: { az: -30, el: 4, at: "centre", dist: 12, shift: 0.2, dark: 0, ink: BROWN, pose: { ...SHUT, wheel: 0, gone: 1.7 }, tags: ["doorC"] },
   // The pair is framed by its slot on the page, so only the angle comes from here.
   try: { az: -6, el: 4, at: "centre", dist: 27, shift: 0, dark: 0, ink: BROWN, pose: { twin: 1, clear: 0 }, tags: [["aNo", -0.2, 0.9], ["bLock", -0.2, 0.9]] },
+  // The same shot for both dark bands, so the vault holds still from one to the next.
   evidence: { az: 75, el: 8, at: "centre", dist: 13, shift: 0.62, dark: 1, ink: PALE, pose: { twin: 0, clear: 0 } },
+  mainnet: { az: 75, el: 8, at: "centre", dist: 13, shift: 0.62, dark: 1, ink: PALE, pose: { twin: 0, clear: 0 } },
   close: { az: -360, el: 5, at: "centre", dist: 13, shift: -0.22, dark: 0, ink: BROWN, pose: { ...SHUT, wheel: 0, column: 520 } },
 };
 

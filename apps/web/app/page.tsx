@@ -4,6 +4,7 @@ import { Labels, SourceLink } from "@/components/bits";
 import { Counter } from "@/components/counter";
 import { Demo } from "@/components/demo";
 import { LivePanel } from "@/components/live-panel";
+import { RealPools } from "@/components/real-pools";
 import { Replay } from "@/components/replay";
 import { TryNumbers } from "@/components/try-numbers";
 import { ThirtyStrip } from "@/components/thirty-strip";
@@ -43,7 +44,7 @@ const Section = ({ id, dark, right, wide, children }: {
   children: ReactNode;
 }) => (
   <section id={id} data-key={id} className={`${dark ? "dark" : ""} ${right ? "right" : ""}`}>
-    {id !== "evidence" && <Poster of={id} />}
+    {id !== "evidence" && id !== "mainnet" && <Poster of={id} />}
     <div className={wide ? "wide" : "box"}>{children}</div>
   </section>
 );
@@ -106,6 +107,10 @@ export default function Home() {
             How much Ada can borrow depends on what her collateral is worth. Keel compares USTRY&apos;s market price with
             its Net Asset Value (NAV): what the underlying bond is worth, as published by its issuer. If the difference
             exceeds {band}%, Keel gives the pool no price, and the pool can&apos;t lend.
+          </p>
+          <p>
+            Why check both? The market price alone can be faked. The NAV alone won&apos;t notice when the bond really
+            sells for less.
           </p>
           <LivePanel />
           <noscript>
@@ -209,6 +214,16 @@ export default function Home() {
             With Keel: {whole(summary.refusedAttack)} attack trade refused, and {whole(summary.refusedNormal)} of{" "}
             {whole(summary.totalPoints)} normal trades in the 30 days before.
           </p>
+        </Section>
+
+        <Section id="mainnet" dark wide>
+          <h2>Would Keel work with real pools?</h2>
+          <p className="lead">
+            These Blend pools on Stellar mainnet list bonds from Etherfuse, the issuer of USTRY. We read the price each
+            one uses, look up what the bond is worth, and ask the Keel contract about the two, with the {band}% limit we
+            chose for USTRY.
+          </p>
+          <RealPools />
         </Section>
 
         <section data-key="close" className="close right">

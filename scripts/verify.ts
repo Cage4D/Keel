@@ -15,6 +15,7 @@ import { BLEND_WASM, DEMO, ETHERFUSE_NAV_URL, MAINNET, USTRY_RULES } from "../co
 import { loadDeployment, ROOT } from "./lib";
 
 const { askKeel, checkUstry, onchainNav } = await import("../apps/web/lib/server/keel");
+const { mainnetView } = await import("../apps/web/lib/server/mainnet");
 const { addr, read, server } = await import("../apps/web/lib/server/stellar");
 
 const SITE = process.env.SITE_URL || "https://keel-kappa-bice.vercel.app";
@@ -144,6 +145,16 @@ const CHECKS: [claim: string, check: () => Promise<string>][] = [
     const hash = createHash("sha256").update(data.body).digest("hex");
     must(hash === reading.bodySha256, "the hashes differ");
     return hash;
+  }],
+
+  ["Keel can judge the prices real Blend pools use", async () => {
+    const bonds = (await mainnetView()).pools.flatMap((p) => p.bonds.map((b) => ({ pool: p.name, ...b })));
+    const judged = bonds.filter((b) => b.verdict);
+    must(judged.length > 0, "none of the pools could be read");
+    const refused = judged.filter((b) => b.verdict!.decision === "REFUSED");
+    // A refusal here isn't a failure: it's what Keel is for.
+    return `${judged.length - refused.length} of ${judged.length} accepted on Stellar mainnet`
+      + refused.map((b) => `. ${b.pool}, ${b.symbol}: ${b.verdict!.summary}`).join("");
   }],
 
   ["Keel's decision for Pool B right now", async () => {

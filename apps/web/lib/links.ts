@@ -3,6 +3,9 @@ const TESTNET = "https://stellar.expert/explorer/testnet";
 export const testnetTx = (hash: string) => `${TESTNET}/tx/${hash}`;
 export const testnetContract = (id: string) => `${TESTNET}/contract/${id}`;
 
+export const mainnetContract = (id: string) => `https://stellar.expert/explorer/public/contract/${id}`;
+export const MAINNET_VERSIONS = "https://docs.blend.capital/mainnet-deployments";
+
 export const GITHUB = "https://github.com/Cage4D/Keel";
 export const ETHERFUSE = "https://api.etherfuse.com/lookup/bonds/cost/USTRY";
 export const REKT = "https://rekt.news/yieldblox-rekt";

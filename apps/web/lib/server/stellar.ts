@@ -7,6 +7,8 @@ export const RPC_URL = process.env.STELLAR_RPC_URL || "https://soroban-testnet.s
 export const PASSPHRASE = Networks.TESTNET;
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
 export const server = new rpc.Server(RPC_URL);
+export type Net = { server: rpc.Server; passphrase: string };
+const TESTNET: Net = { server, passphrase: PASSPHRASE };
 
 /** Someone is waiting for these, so give up soon enough to tell them. */
 const READ = { tries: 2, timeoutMs: 5_000 };
@@ -76,16 +78,16 @@ export function callOp(contractId: string, method: string, ...args: xdr.ScVal[])
   return new Contract(contractId).call(method, ...args);
 }
 
-function build(source: Account, ops: xdr.Operation[], fee = "1000000") {
-  const b = new TransactionBuilder(source, { fee, networkPassphrase: PASSPHRASE });
+function build(source: Account, ops: xdr.Operation[], networkPassphrase: string = PASSPHRASE) {
+  const b = new TransactionBuilder(source, { fee: "1000000", networkPassphrase });
   for (const op of ops) b.addOperation(op);
   return b.setTimeout(60);
 }
 
 /** Ask a contract without sending anything. */
-export async function simulate<T = unknown>(op: xdr.Operation, source = READER): Promise<T> {
-  const tx = build(new Account(source, "0"), [op]).build();
-  const res = await withRetry(() => server.simulateTransaction(tx));
+export async function simulate<T = unknown>(op: xdr.Operation, net = TESTNET): Promise<T> {
+  const tx = build(new Account(READER, "0"), [op], net.passphrase).build();
+  const res = await withRetry(() => net.server.simulateTransaction(tx));
   if (!rpc.Api.isSimulationSuccess(res)) throw new TxFailed(res.error);
   return scValToNative(res.result!.retval) as T;
 }
