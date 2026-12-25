@@ -280,6 +280,9 @@ section[data-key], .hero { display: flex; align-items: center; min-height: 84svh
 .real td b { display: block; font-weight: 600; }
 .real small { display: block; color: var(--muted); font: 400 13px/1.4 Barlow, sans-serif; }
 .real p { max-width: 640px; }
+.said { max-width: 640px; margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--line); background: var(--ground); }
+.said blockquote { margin: 0; font-size: 20px; line-height: 1.4; font-weight: 600; }
+.said figcaption { margin-top: 8px; color: var(--muted); font-size: 13px; }
 .ids { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 20px; margin-top: 28px; color: var(--muted); }
 footer { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 32px; padding: 56px var(--gutter) 64px; border-top: 1px solid #bdb5ad; font-size: 14px; }
 footer h2 { margin-bottom: 6px; font-size: 14px; font-weight: 600; line-height: 1.4; letter-spacing: 0; }

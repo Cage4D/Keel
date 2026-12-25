@@ -28,11 +28,19 @@ Pools usually rely on one of two numbers: what a bond trades at, or what its iss
 
 This works only for assets with a published value, such as tokenized treasuries. For the demo's USDC, Keel uses a median too.
 
+## Why it matters
+
+- **Lenders need a price they can trust.** Royal Fool, CEO of Templar Protocol, a lending market on Stellar that accepts USTRY, says listing a real-world asset as collateral "works best if we can price it reliably around the clock" ([source](https://blog.redstone.finance/2026/08/26/from-issuance-to-markets-pricing-rwas-on-stellar/)).
+- **Thin markets can't give one.** After the attack, Reflector, whose feed the pool used, said there's no adequate price to quote when one market maker runs a market that hardly trades ([reported by Rekt](https://rekt.news/yieldblox-rekt)).
+- **Little of the supply gets used.** By RedStone's count in August 2026, Stellar had more than $3B in tokenized real-world assets, and the Blend pools that accept them held just over $2M ([source](https://blog.redstone.finance/2026/08/26/from-issuance-to-markets-pricing-rwas-on-stellar/)).
+
+They were describing the problem, not endorsing Keel. Royal Fool was talking about RedStone's price feeds.
+
 ## Would it work with real pools?
 
 Three Blend pools on Stellar mainnet that we found list bonds from Etherfuse, USTRY's issuer: Etherfuse, Orbit and YieldBlox. [The site](https://keel-kappa-bice.vercel.app/#mainnet) reads the price each one uses and asks the Keel contract about it. On 25 December 2026 it accepted all 7 prices, so the 3% limit wouldn't have got in the way.
 
-These pools aren't ours and don't use Keel. None of them was taking new loans that day, and Blend v2 can't change a pool's price source once the pool exists. So Keel is for new pools, such as those on [Blend v2.1](https://docs.blend.capital/mainnet-deployments), which runs the same pool code.
+These pools aren't ours and don't use Keel. None of them was taking new loans that day, and Blend [can't change a pool's price source](https://docs.blend.capital/pool-creators/selecting-an-oracle) once the pool exists. So Keel is for new pools, such as those on [Blend v2.1](https://docs.blend.capital/mainnet-deployments), which runs the same pool code.
 
 ## Check it yourself
 

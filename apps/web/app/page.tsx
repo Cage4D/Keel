@@ -10,7 +10,7 @@ import { TryNumbers } from "@/components/try-numbers";
 import { ThirtyStrip } from "@/components/thirty-strip";
 import { VaultStage } from "@/components/vault";
 import { amount, clock, dollars, price, tradeSize, whole } from "@/lib/format";
-import { ATTACK_TRADE, BLOCKSEC, GITHUB, REKT, testnetContract } from "@/lib/links";
+import { ATTACK_TRADE, BLOCKSEC, GITHUB, PRICING_REPORT, REKT, testnetContract } from "@/lib/links";
 import { deployment } from "@/lib/server/deployment";
 import { replayView } from "@/lib/server/replay";
 
@@ -224,6 +224,16 @@ export default function Home() {
             chose for USTRY.
           </p>
           <RealPools />
+          <figure className="said">
+            <blockquote>
+              Listing a real-world asset as collateral &ldquo;works best if we can price it reliably around the
+              clock.&rdquo;
+            </blockquote>
+            <figcaption>
+              Royal Fool, CEO of Templar Protocol, a lending market on Stellar that accepts USTRY.{" "}
+              <SourceLink href={PRICING_REPORT}>Said to RedStone</SourceLink> about its price feeds, not about Keel.
+            </figcaption>
+          </figure>
         </Section>
 
         <section data-key="close" className="close right">
