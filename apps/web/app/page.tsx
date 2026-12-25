@@ -83,7 +83,7 @@ export default function Home() {
           </p>
         </Section>
 
-        <Section id="rewind">
+        <Section id="rewind" right>
           <p className="act">Rewind</p>
           <h2>First, understand the pool.</h2>
           <p>
@@ -118,7 +118,7 @@ export default function Home() {
           ]} />
         </Section>
 
-        <Section id="thirty">
+        <Section id="thirty" right>
           <h2>Protection shouldn&apos;t mean rejecting everything.</h2>
           <p>
             Before the attack, USTRY traded normally. We replayed every USTRY trade from 23 January through 21 February
@@ -136,7 +136,7 @@ export default function Home() {
           ]} />
         </Section>
 
-        <Section id="replay" dark right>
+        <Section id="replay" dark>
           <h2>Now rewind to the night of the attack.</h2>
           <p>
             In the hour before, all USTRY trades together came to {tradeSize(hourBefore)}. In a market that thin, a{" "}
@@ -147,7 +147,7 @@ export default function Home() {
           <Labels items={[{ title: "The price", text: "Follows the market through the night." }]} />
         </Section>
 
-        <Section id="attack" dark right>
+        <Section id="attack" dark>
           <p className="act">{clock(summary.attackAt)} UTC</p>
           <h2>The price goes to <em>$107.</em></h2>
           <p>

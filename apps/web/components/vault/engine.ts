@@ -4,6 +4,8 @@ import Lenis from "lenis";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { onVaultSignals, vaultSignals, type VaultSignals } from "@/lib/vault-signals";
+import { lineTo, placeCaption, type Box } from "./captions";
+import { Coins } from "./coins";
 import { Vault } from "./model";
 import { DARK, KEYS, LIGHT, MOVES, TAGS, type Rgb, type Spot, type State, type TagId } from "./story";
 
@@ -11,7 +13,6 @@ import { DARK, KEYS, LIGHT, MOVES, TAGS, type Rgb, type Spot, type State, type T
 const PHONE = "(max-width: 800px) or ((max-width: 1100px) and (orientation: portrait))";
 /** Small phones only: text never stops while it scrolls. The same rule as in globals.css. */
 const FLOW = "(max-width: 640px)";
-const CHIP = 240;
 /** On upright tablets the vault stands whole between the menu and the text, which stays this far down. The same as in globals.css. */
 const BAND = { nav: 72, end: 0.4 };
 /** The closed vault's height in the model's units, with a little air. */
@@ -27,6 +28,8 @@ const rad = THREE.MathUtils.degToRad;
 const { lerp, clamp } = THREE.MathUtils;
 const mix = (a: Rgb, b: Rgb, t: number) => a.map((c, i) => c + (b[i]! - c) * t) as unknown as Rgb;
 const css = (c: Rgb) => `rgb(${c.map(Math.round).join(" ")})`;
+/** How much of the page's width the text column takes, on either side: the page's gutter and .box's width, as in globals.css. */
+const textEnd = (width: number) => clamp(width * 0.06, 20, 88) - 24 + 470;
 const rest = () => ({ door: 0, wheel: 0, small: 0, retract: 0, flash: 0, shake: 0 });
 
 /**
@@ -51,22 +54,24 @@ export async function startVault(
   /** Pool A, only in the demo. */
   const second = new Vault(gltf.scene, edges);
   scene.add(vault.rig, second.rig);
+  const coins = new Coins();
+  vault.parts.frame.add(coins.group);
   scene.updateMatrixWorld(true);
 
   const small = vault.parts.wheelSmall.getWorldPosition(new THREE.Vector3());
   const spots: Record<Spot, THREE.Vector3> = {
     centre: new THREE.Vector3(),
     small,
-    bolts: new THREE.Vector3(-0.4, 0, 0.5),
-    open: new THREE.Vector3(0.35, 0, -0.2),
-    attack: small.clone().multiplyScalar(0.3),
-    thirty: new THREE.Vector3(0.1, 0, 0.4),
+    // The end of the upper bolt, where it goes into the frame.
+    bolt: new THREE.Vector3(0.8, 1.15, 1.1),
+    bolts: new THREE.Vector3(0.1, 0, 0.4),
+    inside: new THREE.Vector3(0.45, 0, -0.1),
   };
   const keyState = (name: string): Partial<State> => {
     const k = KEYS[name]!;
     const { x: tx, y: ty, z: tz } = spots[k.at];
     const [r, g, b] = k.ink;
-    return { az: k.az, el: k.el, tx, ty, tz, dist: k.dist, shift: k.shift, dark: k.dark, r, g, b, below: 0, ...k.pose };
+    return { az: k.az, el: k.el, tx, ty, tz, dist: k.dist, shift: k.shift, dark: k.dark, r, g, b, below: 0, clear: 1, ...k.pose };
   };
 
   const state = {} as State;
@@ -99,6 +104,8 @@ export async function startVault(
   let timeline = gsap.timeline({ paused: true });
   let trigger: ScrollTrigger | undefined;
   let ends: { section: HTMLElement; at: number; top: number; bottom: number }[] = [];
+  /** Where each section's text fades in and out, in pixels of scroll. */
+  let fades: { text: HTMLElement; from: number; full: number; leave: number; gone: number }[] = [];
   let active = -1;
   const build = () => {
     trigger?.kill();
@@ -109,7 +116,7 @@ export async function startVault(
     }
     const still = document.querySelector(".hero .poster")?.getBoundingClientRect();
     if (phone && still?.height) hero = { middle: still.top + scrollY + still.height / 2, height: still.height };
-    Object.assign(state, { door: 0, wheel: 0, small: 0, retract: 0, bolts: 1, shake: 0, twin: 0 }, keyState("hero"));
+    Object.assign(state, { door: 0, wheel: 0, small: 0, retract: 0, bolts: 1, shake: 0, gone: 0, twin: 0 }, keyState("hero"));
     for (const id of ids) labelled[id] = 0;
     active = -1;
     const tl = (timeline = gsap.timeline({ paused: true, defaults: { ease: "none" } }));
@@ -133,15 +140,28 @@ export async function startVault(
         // The colours change late and fast, so the text above stays readable.
         tl.to(state, { ...ink, duration: H * 0.3, ease: "power2.inOut" }, Math.max(0, top - H * 0.6));
       } else if (i > 0) {
-        const turn = H * (gap ? 0.3 : 0.9);
+        const turn = H * (gap ? 0.3 : (KEYS[name]!.turn ?? 0.9));
         tl.to(state, { ...camera, ...ink, duration: turn, ease: "power2.inOut" }, Math.max(0, start - turn - (gap ? 0 : H * 0.05)));
       }
-      MOVES[name]?.(tl, state, start, dwell, spots.bolts);
+      MOVES[name]?.(tl, state, start, dwell, spots);
       for (const [id, from, to] of tagsOf(section)) {
         tl.to(labelled, { [id]: 1, duration: Math.min(H * 0.18, dwell * 0.12) }, start + dwell * from);
         tl.to(labelled, { [id]: 0, duration: Math.min(H * 0.12, dwell * 0.08) }, start + dwell * to);
       }
       return { section, at: start + dwell, top, bottom: top + box.height };
+    });
+    for (const { text } of fades) text.style.opacity = text.style.pointerEvents = "";
+    // Text fades out where it stands, and the next fades in, so one never pushes the other off the screen.
+    fades = reduced || flow ? [] : ends.flatMap(({ section, top, bottom }, i) => {
+      if (i === 0) {
+        const text = section.querySelector<HTMLElement>(":scope > div:not(.poster)");
+        return text ? [{ text, from: -2, full: -1, leave: H * 0.12, gone: H * 0.45 }] : [];
+      }
+      const text = section.querySelector<HTMLElement>(":scope > .box");
+      if (!text) return [];
+      // From here on it would move up with its section.
+      const release = bottom - text.offsetHeight - parseFloat(text.style.getPropertyValue("--stick"));
+      return [{ text, from: top - H * 0.5, full: top - H * 0.24, leave: release - H * 0.15, gone: Math.min(release + H * 0.1, bottom - H * 0.5) }];
     });
     const length = document.documentElement.scrollHeight - innerHeight;
     tl.set({}, {}, Math.max(length, tl.duration()));
@@ -239,7 +259,7 @@ export async function startVault(
     return tagsOf(section).map(([id], i) => {
       const tag = TAGS[id];
       const chip = document.createElement("div");
-      chip.className = `chip${tag.dx < 0 ? " left" : ""}${pair ? " short" : ""}`;
+      chip.className = pair ? "chip short" : "chip";
       chip.innerHTML = pair ? `<b>${words[i]?.textContent?.replace(/\.$/, "") ?? ""}</b>` : (words[i]?.innerHTML ?? "");
       layer.append(chip);
       const pin = draw("g", {}, svg);
@@ -250,22 +270,31 @@ export async function startVault(
       draw("circle", { r: 11, fill: "currentColor" }, badge);
       draw("text", { "text-anchor": "middle", "dominant-baseline": "central" }, badge).textContent = String(i + 1);
       const on = tag.vault === "second" ? second : vault;
-      return { id, tag, part: on.parts[tag.part], text: section.querySelector(".box"), pair, chip, pin, line, badge };
+      return {
+        id, tag, on, part: on.parts[tag.part], text: section.querySelector(".box"), pair, chip, pin, line, badge,
+        dot: { x: 0, y: 0 }, amount: 0, choice: -1, off: { x: 0, y: 0 },
+      };
     });
   });
   const at = new THREE.Vector3();
   const placeLabels = () => {
     // Phones, and pages without motion, number the parts and list what they stand for in the text.
     const numbered = phone || reduced;
-    for (const { id, tag, part, text, pair, chip, pin, line, badge } of labels) {
+    const open = labels.filter((label) => {
+      const { id, tag, on, part, text, pair, chip, pin, badge } = label;
       const amount = labelled[id] * (pair ? state.twin : 1);
       at.set(...tag.point);
+      // A bolt slides through its label's dot. If the dot rode along, the caption would shake with every tick.
+      if (part === on.parts.armUpper || part === on.parts.armLower) at.x += on.slid;
       part.localToWorld(at).project(camera);
       const x = ((at.x + 1) / 2) * W;
       const y = ((1 - at.y) / 2) * H;
       const shown = amount > 0.01 && at.z < 1 && x > 8 && x < W - 8 && y > 80 && y < H - 8;
       const asBadge = shown && numbered && !pair;
-      const asChip = shown && !asBadge && !phone;
+      // In small windows the text can cover the part: then there is nothing to point at.
+      const over = shown && !asBadge && !phone ? text?.getBoundingClientRect() : undefined;
+      const covered = !!over && x > over.left && x < over.right && y > over.top && y < over.bottom;
+      const asChip = shown && !asBadge && !phone && !covered;
       badge.style.display = asBadge ? "" : "none";
       pin.style.display = asChip ? "" : "none";
       chip.style.opacity = asChip ? String(Math.max(0, (amount - 0.4) / 0.6)) : "0";
@@ -273,28 +302,46 @@ export async function startVault(
         badge.setAttribute("transform", `translate(${x} ${y})`);
         badge.style.opacity = String(Math.min(1, amount * 1.5));
       }
-      if (!asChip) continue;
-      const side = tag.dx < 0 ? -1 : 1;
-      const width = pair ? chip.offsetWidth : CHIP;
-      const ly = clamp(y + tag.dy, 96, H - 80);
-      // Stay on screen, and out of the section's own text.
-      let from = 16;
-      let to = W - 16;
-      const box = text?.getBoundingClientRect();
-      if (box && ly + chip.offsetHeight - 14 > box.top && ly - 14 < box.bottom) {
-        if (box.left > W / 2) to = box.left - 4;
-        else from = box.right + 4;
-      }
-      const lx = side > 0 ? clamp(x + tag.dx, from, to - width) : clamp(x + tag.dx, from + width, to);
-      const elbow = lx - side * 22 - x;
-      const end = lx - side * 6 - x;
-      pin.setAttribute("transform", `translate(${x} ${y})`);
+      if (!asChip) label.choice = -1;
+      label.dot = { x, y };
+      label.amount = amount;
+      return asChip;
+    });
+    if (!open.length) return;
+    const area = { left: 16, top: 84, right: W - 16, bottom: H - 16 };
+    const dots = open.map((label) => label.dot);
+    const taken: Box[] = [];
+    // The captions keep their distance from the parts as the vault grows and shrinks with the window.
+    const scale = clamp(Math.min(W / 1440, H / 900), 0.7, 1.4);
+    for (const label of open) {
+      const { tag, text, pair, chip, pin, line, dot, amount } = label;
+      const w = chip.offsetWidth;
+      const h = chip.offsetHeight;
+      const dx = Math.sign(tag.dx) * Math.max(48, Math.abs(tag.dx) * scale);
+      const { choice, box } = placeCaption(dot, w, h, dx, tag.dy * scale, amount < 0.4 ? -1 : label.choice, {
+        area, text: text?.getBoundingClientRect(), taken: pair ? [] : taken, dots,
+      });
+      taken.push(box);
+      // If it has to change place while it shows, it glides there.
+      const glide = label.choice < 0 || amount < 0.4 ? 1 : 0.2;
+      label.choice = choice;
+      const off = (label.off = {
+        x: lerp(label.off.x, box.left - dot.x, glide), y: lerp(label.off.y, box.top - dot.y, glide),
+      });
+      const left = dot.x + off.x;
+      const top = dot.y + off.y;
+      const points = lineTo(dot, { left, top, right: left + w, bottom: top + h });
+      pin.setAttribute("transform", `translate(${dot.x} ${dot.y})`);
       pin.style.opacity = String(Math.min(1, amount * 2));
-      line.setAttribute("points", `0,0 ${elbow},${ly - y} ${end},${ly - y}`);
-      const length = Math.hypot(elbow, ly - y) + Math.abs(end - elbow);
+      line.setAttribute("points", points.map((p) => p.join()).join(" "));
+      const length = points.reduce((sum, [px, py], i) => {
+        const [qx, qy] = points[i - 1] ?? [px, py];
+        return sum + Math.hypot(px - qx, py - qy);
+      }, 0);
       line.style.strokeDasharray = String(length);
       line.style.strokeDashoffset = String(length * (1 - Math.min(1, amount * 1.4)));
-      chip.style.transform = `translate(${side > 0 ? lx : lx - width}px, ${ly - 14}px)`;
+      chip.classList.toggle("left", dot.x > left + w / 2);
+      chip.style.transform = `translate(${left}px, ${top}px)`;
     }
   };
 
@@ -322,6 +369,15 @@ export async function startVault(
       for (const [name, value] of colours) el.style.setProperty(name, value);
     }
   };
+  const fade = () => {
+    for (const { text, from, full, leave, gone } of fades) {
+      const amount = Math.min(clamp((scrollY - from) / (full - from), 0, 1), clamp((gone - scrollY) / (gone - leave), 0, 1));
+      const look = amount.toFixed(2);
+      if (text.style.opacity === look) continue;
+      text.style.opacity = look;
+      text.style.pointerEvents = amount < 0.3 ? "none" : "";
+    }
+  };
   let began = -1;
   const clear = new THREE.Color();
   const render = (now: number) => {
@@ -333,10 +389,21 @@ export async function startVault(
     const el = rad(state.el);
 
     // The vault steps back to fit a narrow screen.
-    let dist = state.dist * clamp(1.45 / (W / H), 1, 2.2);
+    let back = clamp(1.45 / (W / H), 1, 2.2);
     // There the text needs the full width, so only a vault meant to leave the screen moves sideways.
     let x = -(phone ? Math.max(0, state.shift - 0.22) * 2.8 : state.shift) * W;
     let y = 0;
+    if (!phone) {
+      // The shots are framed beside the text on a 1440 by 900 screen. With less room there, step back and over.
+      const text = textEnd(W);
+      const step = Math.max(back, ((1440 - textEnd(1440)) / 900) * (H / (W - text)));
+      const aside = Math.abs(state.shift);
+      const room = (((0.5 + aside) * 1440 - textEnd(1440)) * H) / 900 / step;
+      const over = Math.max(0, text + room - (0.5 + aside) * W) * Math.min(1, aside / 0.15);
+      back = lerp(back, step, state.clear);
+      x -= Math.sign(state.shift) * over * state.clear;
+    }
+    let dist = state.dist * back;
     if (phone) {
       const band = H * BAND.end - BAND.nav;
       const unit = Math.min(band, W * 0.8) / TALL;
@@ -357,12 +424,14 @@ export async function startVault(
       x = lerp(x, W / 2 - (box.left + box.width / 2 + nudge * unit), twin);
       y = lerp(y, H / 2 - (box.top + box.height / 2), twin);
     }
+    // Phones keep the whole vault in view, so there the camera only glances at the part a wide screen looks straight at.
+    at.set(state.tx, state.ty, state.tz).multiplyScalar(phone ? 0.12 : 1);
     camera.position.set(
-      state.tx + dist * Math.sin(az) * Math.cos(el),
-      state.ty + dist * Math.sin(el),
-      state.tz + dist * Math.cos(az) * Math.cos(el),
+      at.x + dist * Math.sin(az) * Math.cos(el),
+      at.y + dist * Math.sin(el),
+      at.z + dist * Math.cos(az) * Math.cos(el),
     );
-    camera.lookAt(state.tx, state.ty, state.tz);
+    camera.lookAt(at);
     camera.setViewOffset(W, H, x, y, W, H);
 
     const shake = reduced ? 0 : (state.shake + poolB.shake * twin) * 0.05;
@@ -378,11 +447,13 @@ export async function startVault(
       retract: state.retract + intro.retract + poolB.retract * twin,
       bolts: state.bolts, visible: 1, flash: Math.max(replay.flash, poolB.flash * twin), ink, ground,
     });
+    coins.apply(state.gone, state.door > 1, reduced ? 0 : now - began, ink, ground);
     // Pool A has no lock.
     second.apply({ ...poolA, bolts: 0, visible: twin, ink, ground });
 
     const look = css(ground);
     paint(look);
+    fade();
     renderer.setClearColor(clear.setRGB(ground[0] / 255, ground[1] / 255, ground[2] / 255, THREE.SRGBColorSpace));
     renderer.render(scene, camera);
     placeLabels();
@@ -447,9 +518,11 @@ export async function startVault(
     gsap.killTweensOf([intro, replay, poolA, poolB]);
     renderer.domElement.removeEventListener("webglcontextlost", lost);
     for (const g of edges.values()) g.dispose();
+    coins.dispose();
     renderer.dispose();
     stage.replaceChildren();
     layer.replaceChildren();
+    for (const { text } of fades) text.style.opacity = text.style.pointerEvents = "";
     root.style.backgroundColor = "";
     for (const el of painted.keys()) for (const name of ["ground", "text", "muted", "market"]) el.style.removeProperty(`--${name}`);
   };

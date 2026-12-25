@@ -16,6 +16,8 @@ const setColour = (m: THREE.MeshBasicMaterial | THREE.LineBasicMaterial, [r, g, 
 export class Vault {
   readonly rig = new THREE.Group();
   readonly parts: Record<"frame" | "door" | "drum" | "wheelBig" | "wheelSmall" | "armUpper" | "armLower", THREE.Object3D>;
+  /** How far the bolts are drawn back, along their own length. */
+  slid = 0;
   private readonly bolts: { part: THREE.Object3D; home: THREE.Vector3; x: number; y: number }[];
   // Faces are filled with the ground colour, so they hide the lines behind them.
   private readonly fill = new THREE.MeshBasicMaterial({
@@ -65,7 +67,7 @@ export class Vault {
     this.parts.door.rotation.y = -rad(p.door);
     this.parts.wheelBig.rotation.z = rad(p.wheel);
     this.parts.wheelSmall.rotation.z = rad(p.small);
-    const out = 0.36 * Math.min(1, p.retract);
+    const out = (this.slid = 0.36 * Math.min(1, p.retract));
     for (const b of this.bolts) b.part.position.set(b.home.x - b.x * out, b.home.y - b.y * out, b.home.z);
 
     this.rig.visible = p.visible > 0.01;
