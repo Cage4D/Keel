@@ -10,30 +10,39 @@ Keel is a price source that Blend pools can use without changing Blend. It passe
 
 **Who it's for:** teams that run Blend lending pools, and issuers who want their bonds accepted as collateral.
 
-Built for Stellar Hacks: Full Orbit. **Status:** everything below works today.
+Built for Stellar Hacks: Full Orbit. **Status:** it works on Stellar testnet and hasn't been audited. See [what's not done yet](#not-done-yet).
 
-## How Keel differs from a price guard
+![Two pools after the same attack: Pool A paid out about 1 million USDC, and Pool B refused](docs/images/two-pools.png)
 
-A price guard usually compares a price with other market prices. Keel compares it with what the bond is worth.
+## What's new
+
+Pools usually rely on one of two numbers: what a bond trades at, or what its issuer says it's worth. Each fails alone. Keel compares the two inside the one price source that a Blend pool reads, so Blend itself doesn't change.
 
 | Check | What it compares the price with | Where it falls short for a thinly traded bond |
 |---|---|---|
 | Median of several feeds | Other feeds | If they all follow the same market, one fake trade moves them all, and they agree on the wrong price |
 | Limit on sudden jumps | The last price | A price can be walked up in small steps, each within the limit |
 | Average over time | Recent prices | A fake price that nobody trades against pulls the average up |
-| **Keel** | **The value the bond's issuer publishes** | Trading can't move that value, but you have to trust the issuer |
+| The issuer's value alone | Nothing | A trade can't move it, but it misses a bond that really sells for less. The pool keeps lending at the full value |
+| **Keel** | **The market price with the issuer's value** | You have to trust the issuer, and a small trade can [pause the pool](#how-keel-decides) |
 
-That works only for assets with a published value, such as tokenized treasuries. For the demo's USDC, Keel uses a median too.
+This works only for assets with a published value, such as tokenized treasuries. For the demo's USDC, Keel uses a median too.
+
+## Would it work with real pools?
+
+Three Blend pools on Stellar mainnet that we found list bonds from Etherfuse, USTRY's issuer: Etherfuse, Orbit and YieldBlox. [The site](https://keel-kappa-bice.vercel.app/#mainnet) reads the price each one uses and asks the Keel contract about it. On 25 December 2026 it accepted all 7 prices, so the 3% limit wouldn't have got in the way.
+
+These pools aren't ours and don't use Keel. None of them was taking new loans that day, and Blend v2 can't change a pool's price source once the pool exists. So Keel is for new pools, such as those on [Blend v2.1](https://docs.blend.capital/mainnet-deployments), which runs the same pool code.
 
 ## Check it yourself
 
-### Every claim: one command, no keys, no database
+### The main claims: one command, no keys, no database
 
 ```bash
 pnpm install && pnpm verify
 ```
 
-It checks on Stellar that the attack trade happened, that Keel refuses its price, that both demo pools run Blend's own code and differ only in their price source, and that the bond's value matches its issuer's. It sends no transactions. [AGENTS.md](AGENTS.md) lists each claim with the code behind it.
+It checks on Stellar that the attack trade happened, that Keel refuses its price, that both demo pools run Blend's own code and differ only in their price source, that the bond's value matches its issuer's, and what Keel says about the prices real pools use. It sends no transactions. [AGENTS.md](AGENTS.md) lists each claim with the code behind it.
 
 ### The replay: no keys, no database
 
@@ -48,6 +57,10 @@ Attack trade: 2026-02-22T00:10:21Z, $5.35 at $106.74 a token.
 The bond was worth about $1.0525.
 Keel refused 1 of 1 attack trades, and 1 of 5539 trades in the 30 days before.
 ```
+
+![The replay stopped at 00:10 UTC, when a $5.35 trade sets the price to $106.74 and Keel refuses it](docs/images/replay.png)
+
+Reports of that night differ in the details. Rekt calls it a 50-cent trade, but [Stellar's record](https://stellar.expert/explorer/public/tx/60fe039e96e88402d175c8de68e80651874ab125880dd384a1636914ba95bef1) shows about 0.05 USTRY bought for $5.35. They date the attack to 00:25 UTC. The trade came first, at 00:10, and the loans it made possible at 00:22 and 00:24. The $10.97M loss is Rekt's figure, and BlockSec says more than $10M.
 
 The one normal trade it refused was worth $0.000001. At that size, rounding alone moved its price 5.7%.
 
@@ -86,7 +99,14 @@ pnpm contracts:build && pnpm contracts:deploy && pnpm keel:configure && pnpm poo
 pnpm test
 ```
 
-This runs the contract tests, including property tests of the 3% rule, and the TypeScript tests. The API's database tests run only if `TEST_DATABASE_URL` points to an empty test database. The rule exists twice, in Rust and in TypeScript, and both are checked against [the same table](contracts/keel/testdata/parity.csv) and against the contract's decision on all 5,556 replayed trades.
+This runs the contract tests, including property tests of the 3% rule, and the TypeScript tests. The API's database tests are skipped unless you give them a test database. Create its tables first:
+
+```bash
+DATABASE_URL=postgresql://localhost/keel_test DIRECT_URL=postgresql://localhost/keel_test pnpm db:migrate
+TEST_DATABASE_URL=postgresql://localhost/keel_test pnpm test:js
+```
+
+ The rule exists twice, in Rust and in TypeScript, and both are checked against [the same table](contracts/keel/testdata/parity.csv) and against the contract's decision on all 5,556 replayed trades.
 
 ## On Stellar testnet
 
@@ -104,7 +124,7 @@ Stellar archives contracts that nobody extends. These last until about 20 June 2
 
 ## What's real and what isn't
 
-- **Real:** the bond's value (from [Etherfuse](https://api.etherfuse.com/lookup/bonds/cost/USTRY), its issuer), the trades (from Stellar mainnet), the USDC price (Reflector and RedStone on testnet), and every transaction in the demo.
+- **Real:** the bond's value (from [Etherfuse](https://api.etherfuse.com/lookup/bonds/cost/USTRY), its issuer), the trades and the real pools' prices (from Stellar mainnet, which we only read), the USDC price (Reflector and RedStone on testnet), and every transaction in the demo.
 - **Ours, for the demo:** the market feed, so that the attack can be repeated, and the tokens Demo USTRY, Demo USDC and the pool's backstop token.
 - **Blend** is our own deployment of Blend v2, unmodified. It uses the code hashes Blend publishes for testnet, listed in [config/assets.ts](config/assets.ts). Blend's own testnet backstop needs tokens only Blend can issue.
 - **Estimated:** what the bond was worth in the past. Etherfuse publishes only today's value, so the replay works back from it using the published yearly rate.
@@ -113,6 +133,8 @@ Stellar archives contracts that nobody extends. These last until about 20 June 2
 ## Not done yet
 
 - **Testnet only, and not audited.** Don't put real money behind it.
+- **Existing Blend pools can't switch to it.** Blend v2 fixes a pool's price source when the pool is made.
+- **No real pool uses it yet.**
 - **One source for the bond's value.** RedStone had no USTRY feed on Stellar testnet when we checked on 23 December 2026.
 - **One account writes that value to Stellar, and we control it.** Anyone can check what it writes, but nothing stops it writing a wrong value.
 - **Not tested** on a real phone or with a screen reader. We used browser emulation and automated accessibility checks.

@@ -14,7 +14,7 @@ You need Node 22.12 or later and pnpm.
 pnpm install
 pnpm verify     # checks the claims below on Stellar; exits with an error if one fails
 pnpm replay     # recomputes the 22 February 2026 result from public trades, in under a minute
-pnpm test:js    # TypeScript tests; the API's database tests are skipped without TEST_DATABASE_URL
+pnpm test:js    # TypeScript tests; the API's database tests need a test database (see the README)
 ```
 
 With Rust installed, `cargo test --workspace` runs the contract tests.
@@ -27,12 +27,13 @@ With Rust installed, `cargo test --workspace` runs the contract tests.
 | The two pools differ only in their price source | `pnpm verify` | `scripts/setup-pools.ts` |
 | In the same attack, Pool A paid out and Pool B refused | `pnpm verify`, or run it as shown below | `apps/web/lib/server/demo.ts` |
 | The bond's value comes from its issuer, with a fingerprint on Stellar | `pnpm verify` | `contracts/keel-nav` |
+| Keel can judge the prices real Blend pools on mainnet use | `pnpm verify`, or `curl https://keel-kappa-bice.vercel.app/api/v1/mainnet` | `apps/web/lib/server/mainnet.ts` |
 | The contract on Stellar is built from this source | `pnpm contracts:build && pnpm verify`; needs the Stellar CLI and the same Rust version, 1.99.1 | `contracts/keel` |
 | The Rust and TypeScript copies of the rule agree | `pnpm test` | `contracts/keel/testdata/parity.csv` |
 
 ## Run the attack from a terminal
 
-This sends real testnet transactions from our demo accounts. Wait for each call to return, which takes 5 to 20 seconds. Only one run goes at a time, and the limit is 6 a minute.
+This sends real testnet transactions from our demo accounts. Wait for each call to return, which takes 5 to 20 seconds. Only one run goes at a time. The limit is 12 a minute, and resets are counted separately.
 
 ```bash
 API=https://keel-kappa-bice.vercel.app/api/v1
@@ -65,7 +66,7 @@ The demo's buttons need testnet keys, which aren't in this repo. Without them ev
 | `contracts/demo-feed` | The market feed we control, for the demo only |
 | `packages/shared/src/rule.ts` | The TypeScript copy of the rule |
 | `apps/web/app/api/v1` | API routes |
-| `apps/web/lib/server` | Stellar, Blend, the bond's value and the demo |
+| `apps/web/lib/server` | Stellar, Blend, the bond's value, the demo and the real pools |
 | `config/deployment.testnet.json` | Contract IDs and every setup transaction |
 
 ## What's a demo, and what's unfinished
@@ -77,4 +78,4 @@ See [What's real and what isn't](README.md#whats-real-and-what-isnt) and [Not do
 - Prices are decimal strings in the API and integers with 14 decimals on Stellar. Never use floats for them.
 - If you change the rule, change it in Rust and TypeScript. The parity test fails otherwise.
 - Never invent a number for the site. It comes from the API or a linked source.
-- Testnet only. Never commit keys.
+- Send transactions to testnet only. Mainnet is read, never written. Never commit keys.

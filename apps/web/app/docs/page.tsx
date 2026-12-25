@@ -29,6 +29,15 @@ const DEPLOY = `pnpm contracts:build
 stellar contract deploy --network testnet --source-account you \\
   --wasm target/wasm32v1-none/release/keel.wasm -- --admin you`;
 
+const STORE = `stellar contract deploy --network testnet --source-account you \\
+  --wasm target/wasm32v1-none/release/keel_nav.wasm -- --admin you
+stellar contract invoke --network testnet --source-account you \\
+  --id YOUR_VALUE_STORE -- set_keeper --keeper WRITER --allowed true`;
+
+const PUSH = `stellar contract invoke --network testnet --source-account WRITER \\
+  --id YOUR_VALUE_STORE -- push --keeper WRITER --asset YOUR_BOND \\
+  --nav 108450000000000 --source_ts UNIX_SECONDS --source_sha256 SHA256_HEX`;
+
 const RULE = `stellar contract invoke --network testnet --source-account you \\
   --id YOUR_KEEL -- set_asset --token YOUR_BOND --mode '{
   "NavBand": {
@@ -59,7 +68,13 @@ export default function Docs() {
     <main className="docs">
       <h1>Use Keel in your pool</h1>
       <p>
-        Keel is a price source for Blend v2 pools. Blend calls it like any other, so nothing in Blend changes. This
+        Keel is a price source for Blend v2 pools. Blend calls it like any other, so nothing in Blend changes. It
+        compares two numbers because each fails alone: a trade can fake the market price, and the issuer&apos;s value
+        alone misses a bond that really sells for less. You choose the price source when you create a pool, so Keel is
+        for new pools.
+      </p>
+      <p>
+        This
         version runs on Stellar testnet and hasn&apos;t been audited, so don&apos;t put real money behind it.
       </p>
       <nav className="toc" aria-label="On this page">
@@ -76,19 +91,28 @@ export default function Docs() {
         </p>
         <h3>1. Deploy Keel</h3>
         <Code label="Commands to deploy Keel">{DEPLOY}</Code>
-        <h3>2. Tell it how to price your bond</h3>
+        <h3>2. Store what your bond is worth</h3>
+        <p>Deploy the value store, and allow an account to write to it. <code>WRITER</code> is that account&apos;s CLI key.</p>
+        <Code label="Commands to deploy the value store">{STORE}</Code>
         <p>
-          You need two contracts for this. One is a market price feed with the SEP-40 interface. The other stores what
-          the bond is worth: deploy <code>contracts/keel-nav</code> and allow an account to write to it.
+          Then write the value your bond&apos;s issuer publishes, with the time it&apos;s from and the sha256 of the
+          response you read. The value has 14 decimals, so $1.0845 is <code>108450000000000</code>.
         </p>
+        <Code label="Command to write the bond's value">{PUSH}</Code>
+        <p>
+          Something has to do this at least once a day, or Keel stops giving a price. Here the site does it on a
+          schedule: see <code>apps/web/lib/server/nav.ts</code>.
+        </p>
+        <h3>3. Tell Keel how to price your bond</h3>
+        <p>You also need a market price feed with the SEP-40 interface.</p>
         <Code label="Command to set a bond's rule">{RULE}</Code>
-        <h3>3. Add a rule for every other asset in the pool</h3>
+        <h3>4. Add a rule for every other asset in the pool</h3>
         <p>
           A Blend pool has one price source for all its assets. For coins with several price feeds, use{" "}
           <code>Median</code>: Keel takes the middle price of the ones that agree. Our USDC rule needs{" "}
           {USDC_RULES.minAgree} feeds within {USDC_RULES.maxDeviationBps / 100}% of their middle price.
         </p>
-        <h3>4. Create the pool with Keel as its oracle</h3>
+        <h3>5. Create the pool with Keel as its oracle</h3>
         <p>
           Pass your Keel contract as <code>oracle</code> when you deploy the pool. Blend v2 has no way to change a
           pool&apos;s oracle later, so an existing pool can&apos;t switch to Keel. Its lenders would have to move to a

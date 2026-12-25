@@ -19,6 +19,8 @@ Keel is for teams that run Blend pools, and for issuers who want their bonds acc
 
 On 22 February 2026 a $${money(s.attackQuoteUsd)} trade set the price of USTRY, a tokenized US treasury, to $${money(s.attackMarketUsd)}. It was worth about $${money(s.navAtAttack)}. A Blend pool trusted the price and lost $10.97M. Replayed on the real trades, Keel refuses that price, and ${s.refusedNormal} of the ${s.totalPoints.toLocaleString("en-US")} trades in the 30 days before.
 
+Why compare two numbers? A trade can fake the market price. The issuer's value alone misses a bond that really sells for less. Keel checks both inside the one price source a Blend pool reads, so Blend doesn't change. Blend fixes a pool's price source when the pool is made, so Keel is for new pools.
+
 ## Pages
 
 - [Home](/): the attack, the replay, and the same attack on two live pools
@@ -35,6 +37,7 @@ Every answer is {"data": …} or {"error": {"code", "message"}}. The pages load 
 - [GET /api/v1/demo/runs](/api/v1/demo/runs): recent demo runs, with transaction hashes
 - [GET /api/v1/replay?window=night](/api/v1/replay?window=night): the attack night. window=30d gives the 30 days before
 - [GET /api/v1/nav](/api/v1/nav): recent readings of the bond's value. /api/v1/nav/{id}/raw gives the issuer's exact response
+- [GET /api/v1/mainnet](/api/v1/mainnet): the prices real Blend pools on Stellar mainnet use for this issuer's bonds, and Keel's decision on each. We only read these pools
 - [GET /api/v1/config](/api/v1/config): contract IDs and rules
 - [GET /api/v1/health](/api/v1/health): what's up
 - POST /api/v1/check with {"marketUsd":"106.74","navUsd":"1.0525"}: ask the Keel contract about any two prices
