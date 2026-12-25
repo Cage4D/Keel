@@ -231,7 +231,7 @@ export default function Home() {
             </blockquote>
             <figcaption>
               Royal Fool, CEO of Templar Protocol, a lending market on Stellar that accepts USTRY.{" "}
-              <SourceLink href={PRICING_REPORT}>Said to RedStone</SourceLink> about its price feeds, not about Keel.
+              <SourceLink href={PRICING_REPORT}>Said to RedStone</SourceLink> about its price feeds.
             </figcaption>
           </figure>
         </Section>
