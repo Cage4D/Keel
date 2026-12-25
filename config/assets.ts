@@ -33,6 +33,26 @@ export const MAINNET = {
   usdc: { code: "USDC", issuer: "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN" },
 };
 
+/** One of Etherfuse's bonds: where it publishes the value, and the dollar range we'd believe. */
+export type Bond = { symbol: string; url: string; min: string; max: string };
+const etherfuse = (symbol: string, min: string, max: string, token: string) =>
+  ({ symbol, min, max, token, url: `https://api.etherfuse.com/lookup/bonds/cost/${symbol}` });
+
+/** Real Blend pools that list Etherfuse's bonds. Read-only: the site compares the prices they use with the bonds' values. */
+export const REAL_POOLS = {
+  rpcUrl: "https://mainnet.sorobanrpc.com",
+  bonds: [
+    etherfuse("USTRY", "0.5", "5", "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR"),
+    etherfuse("CETES", "0.02", "0.2", "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV"),
+    etherfuse("TESOURO", "0.08", "0.8", "CD6M4R2322BYCY2LNWM74PEBQAQ63SA3DUJLI3L4225U4ZVCLMSCBCIS"),
+  ],
+  pools: [
+    { name: "Etherfuse", id: "CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI" },
+    { name: "Orbit", id: "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC" },
+    { name: "YieldBlox", id: "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS" },
+  ],
+};
+
 /** Amounts in the two demo pools. The attacker's own figures, from 22 February. */
 export const DEMO = {
   adaCollateral: "13003",

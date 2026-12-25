@@ -16,7 +16,6 @@
     "@blend-capital/blend-sdk": "4.0.0",
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@gsap/react": "^2.1.2",
     "@keel/shared": "workspace:*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",

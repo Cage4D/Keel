@@ -12,7 +12,7 @@ export function Readings() {
   const [open, setOpen] = useState<string | null>(null);
   if (!data && isError) return <ErrorState message="Recent readings didn't load." onRetry={() => void refetch()} />;
   if (!data) return <p className="s">Loading… <Waiting /></p>;
-  if (data.length === 0) return <p className="s">No readings yet. The first one comes with the next visit or daily update.</p>;
+  if (data.length === 0) return <p className="s">No readings yet. The first one comes with the next visit or scheduled update.</p>;
   return (
     <ul className="readings">
       {data.map((r) => (

@@ -28,7 +28,7 @@ describe("evaluateNav", () => {
     const v = run("107");
     expect(v).toMatchObject({ accepted: false, price: null, refusal: "ABOVE_BAND" });
     expect(describeVerdict(v, 300)).toBe("Refused: 98× above what the bond is worth");
-    expect(describeVerdict(run("12345678", "1"), 300)).toBe("Refused: 12,345,677× above what the bond is worth");
+    expect(describeVerdict(run("12345678", "1"), 300)).toBe("Refused: over 1,000× above what the bond is worth");
   });
   it("refuses old inputs, the bond's value first", () => {
     expect(run("1.0845", "1.0845", { marketTs: NOW - 86_401 }).refusal).toBe("MARKET_STALE");
@@ -37,6 +37,7 @@ describe("evaluateNav", () => {
   it("explains small gaps as a percentage", () => {
     expect(describeVerdict(run("1.10", "1"), 300)).toBe("Refused: 10.0% above what the bond is worth");
     expect(describeVerdict(run("0.5", "1"), 300)).toBe("Refused: 50.0% below what the bond is worth");
+    expect(describeVerdict(run("1.0308999", "1"), 300)).toBe("Refused: 3.1% above what the bond is worth");
     expect(describeVerdict(run("1", "1"), 300)).toBe("Accepted: within 3% of what it's worth");
   });
 });

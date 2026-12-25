@@ -43,9 +43,9 @@ describe("numbers", () => {
 
   it("holds up at the extremes", () => {
     expect([price("12345678.123456789"), price("0.00000012"), price("0")]).toEqual(["$12,345,678.12", "$0.00000012", "$0"]);
-    expect([gapText(0.02), gapText(-3.4), gapText(0), gapText(1138318985.24)]).toEqual([
+    expect([gapText(0.02), gapText(-3.4), gapText(0), gapText(10041.33), gapText(1138318985.24)]).toEqual([
       "0.02% above what it's worth", "3.4% below what it's worth",
-      "The same as what it's worth", "1,138,318,985.24% above what it's worth",
+      "The same as what it's worth", "10,041.33% above what it's worth", "Over 100,000% above what it's worth",
     ]);
   });
 });

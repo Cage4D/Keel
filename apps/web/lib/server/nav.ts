@@ -33,15 +33,16 @@ export async function refreshNav({ write = true } = {}): Promise<Row> {
 }
 
 /**
- * Refresh if the last on-chain write is over 6 hours old, at most once per 10
+ * Refresh if the last on-chain write, or our own last reading, is over 6 hours old, at most once per 10
  * minutes. Never throws: the last good value stays, and its age shows.
  */
 export async function refreshNavIfOld(): Promise<void> {
   try {
     const current = await onchainNav();
     const old = !current || Date.now() / 1000 - current.writtenAt > SIX_HOURS;
-    if (!old && (await latestReading())) return;
-    // A new copy of the site needs a reading to show, even if Stellar already has a recent one.
+    const reading = await latestReading();
+    // Another copy of the site may have written to Stellar. This one still needs a recent reading to show.
+    if (!old && reading && Date.now() - reading.fetchedAt.getTime() <= SIX_HOURS * 1000) return;
     if (await claim("nav-refresh", null, 600)) await refreshNav({ write: old });
   } catch (e) {
     console.error("NAV refresh failed:", e instanceof Error ? e.message : e);

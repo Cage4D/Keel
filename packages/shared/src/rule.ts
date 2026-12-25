@@ -66,16 +66,18 @@ export function describeVerdict(
 ): string {
   if (v.accepted) return `Accepted: within ${bandBps / 100}% of what it's worth`;
   const ratio = v.market && v.nav ? Number((v.market * 1000n) / v.nav) / 1000 : null;
+  const pct = v.market && v.nav ? Number(((v.market - v.nav) * BPS) / v.nav) / 100 : 0;
   switch (v.refusal) {
     case "ABOVE_BAND":
       if (ratio === null) return "Refused: above what the bond is worth";
+      if (ratio > 1_001) return "Refused: over 1,000× above what the bond is worth";
       return ratio >= 3
         ? `Refused: ${Math.round(ratio - 1).toLocaleString("en-US")}× above what the bond is worth`
-        : `Refused: ${((ratio - 1) * 100).toFixed(1)}% above what the bond is worth`;
+        : `Refused: ${pct.toFixed(1)}% above what the bond is worth`;
     case "BELOW_BAND":
       return ratio === null
         ? "Refused: below what the bond is worth"
-        : `Refused: ${((1 - ratio) * 100).toFixed(1)}% below what the bond is worth`;
+        : `Refused: ${(-pct).toFixed(1)}% below what the bond is worth`;
     case "MARKET_STALE":
       return "Refused: no recent trade";
     case "NAV_STALE":

@@ -94,6 +94,32 @@ export const ReplayView = z.object({
 });
 export type ReplayView = z.infer<typeof ReplayView>;
 
+/** One of the issuer's bonds in a real Blend pool, and what Keel makes of the price that pool uses. */
+export const MainnetBond = z.object({
+  symbol: z.string(),
+  /** The price the pool's own feed gives. Null when it gives none. */
+  priceUsd: z.string().nullable(),
+  pricedAt: time.nullable(),
+  /** What its issuer says it's worth. Null when we couldn't read it. */
+  worthUsd: z.string().nullable(),
+  worthAt: time.nullable(),
+  /** Null when either number is missing or the contract couldn't be asked. */
+  verdict: KeelVerdict.nullable(),
+});
+export type MainnetBond = z.infer<typeof MainnetBond>;
+
+export const MainnetPool = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Whether it takes new loans now. Null when we couldn't read the pool. */
+  open: z.boolean().nullable(),
+  bonds: z.array(MainnetBond),
+});
+export type MainnetPool = z.infer<typeof MainnetPool>;
+
+export const MainnetView = z.object({ pools: z.array(MainnetPool), bandPct: z.number(), readAt: time });
+export type MainnetView = z.infer<typeof MainnetView>;
+
 export const NavReading = z.object({
   id: z.string(),
   navUsd: z.string(),
@@ -164,11 +190,13 @@ export const DemoRun = z.object({
 });
 export type DemoRun = z.infer<typeof DemoRun>;
 
-export const StartRun = z.object({ kind: RunKind });
+export const StartRun = z.object({ kind: z.enum(RunKind.options, "Send PUSH, BORROW or RESET") });
 
-const decimal = z.string().regex(/^\d{1,10}(\.\d{1,14})?$/, "Enter a positive number")
+const decimal = z.string('Send the price as text, like "1.0845"')
+  .regex(/^\d+(\.\d+)?$/, "Enter a positive number")
+  .regex(/^\d+(\.\d{1,14})?$/, "Use up to 14 decimal places")
   .refine((s) => Number(s) > 0 && Number(s) <= 1e9, "Enter a number above 0, up to 1,000,000,000");
-const age = z.number().int().min(0).max(604_800).default(0);
+const age = z.number("Send the age in whole seconds").int().min(0).max(604_800).default(0);
 export const CheckInput = z.object({
   marketUsd: decimal, navUsd: decimal, marketAgeSecs: age, navAgeSecs: age,
 });

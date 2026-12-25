@@ -7,7 +7,6 @@ import { latestWorth } from "./nav";
 
 /** The last trade we saw, for when Horizon is down. */
 let lastSeen: Awaited<ReturnType<typeof lastTrade>> = null;
-const NAV_OLD_SECS = 26 * 3600;
 
 /** Every part is read on its own, so one source being down doesn't hide the others. */
 export async function liveView(): Promise<LiveView> {
@@ -26,7 +25,7 @@ export async function liveView(): Promise<LiveView> {
     : null;
 
   const navAge = navTs === null ? null : Math.max(0, now - navTs);
-  const navOk = navAge !== null && navAge <= NAV_OLD_SECS;
+  const navOk = navAge !== null && navAge <= USTRY_RULES.maxNavAgeSecs;
   return {
     market: {
       priceUsd: trade.t && formatUnits(trade.t.price),

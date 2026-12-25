@@ -36,9 +36,13 @@ function toFailure(e: unknown): ApiFailure {
 }
 
 export async function body<T extends z.ZodType>(req: Request, schema: T): Promise<z.infer<T>> {
-  const parsed = schema.safeParse(await req.json().catch(() => undefined));
+  const json: unknown = await req.json().catch(() => undefined);
+  if (typeof json !== "object" || json === null) throw new ApiFailure(400, "INVALID_INPUT", "Send a JSON object.");
+  const parsed = schema.safeParse(json);
   if (parsed.success) return parsed.data;
-  throw new ApiFailure(400, "INVALID_INPUT", parsed.error.issues[0]?.message ?? "Check the request", parsed.error.issues);
+  const [issue] = parsed.error.issues;
+  const message = issue ? `${issue.path.join(".")}: ${issue.message}.` : "Check the request.";
+  throw new ApiFailure(400, "INVALID_INPUT", message, parsed.error.issues);
 }
 
 export function limitParam(req: Request, fallback: number, max: number): number {

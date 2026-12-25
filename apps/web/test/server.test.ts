@@ -6,6 +6,7 @@ const url = process.env.TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
 
 const { parseEtherfuse } = await import("../lib/server/etherfuse");
+const { body, route } = await import("../lib/server/http");
 const { needsReset } = await import("../lib/server/demo");
 const { replayView } = await import("../lib/server/replay");
 const { ReplayView, CheckInput, StartRun } = await import("@keel/shared");
@@ -43,6 +44,19 @@ describe("reading Etherfuse", () => {
   ])("rejects %s", (_name, over) => {
     expect(() => parseEtherfuse(etherfuse(over))).toThrow();
   });
+
+  it("reads the issuer's other bonds within their own range", () => {
+    const cetes = { symbol: "CETES", url: "", min: "0.02", max: "0.2" };
+    const body = (value: string) =>
+      etherfuse({ bond_symbol: "CETES", bond_cost_in_usd: value, sources: { a: { bond_cost_in_usd: value, updated_at: 1_798_054_099 } } });
+    expect(parseEtherfuse(body("0.060406"), cetes).navUsd).toBe("0.060406");
+    expect(() => parseEtherfuse(body("1.08"), cetes)).toThrow();
+    // Etherfuse rounds its sources differently from the value itself.
+    const source = (value: string) => ({ sources: { a: { bond_cost_in_usd: value, updated_at: 1_798_054_099 } } });
+    expect(parseEtherfuse(etherfuse(source("1.084551"))).navUsd).toBe("1.084550");
+    expect(() => parseEtherfuse(etherfuse(source("1.084552")))).toThrow();
+    expect(() => parseEtherfuse(etherfuse(), cetes)).toThrow();
+  });
 });
 
 describe("replay view", () => {
@@ -77,11 +91,30 @@ describe("request checks", () => {
     expect(CheckInput.safeParse({ marketUsd: "1", navUsd: "1", navAgeSecs: 604_801 }).success).toBe(false);
     expect(StartRun.safeParse({ kind: "DRAIN" }).success).toBe(false);
   });
+
+  const post = (text: string) => new Request("http://test", { method: "POST", body: text });
+  const answer = async (text: string, schema: Parameters<typeof body>[1]) => {
+    const res = await route(async () => body(post(text), schema))();
+    return [res.status, (await res.json()).error?.message];
+  };
+  it.each([
+    ["", "Send a JSON object."],
+    ["not json", "Send a JSON object."],
+    ['{"navUsd":"1"}', 'marketUsd: Send the price as text, like "1.0845".'],
+    ['{"marketUsd":107,"navUsd":"1"}', 'marketUsd: Send the price as text, like "1.0845".'],
+    ['{"marketUsd":"999999999999","navUsd":"1"}', "marketUsd: Enter a number above 0, up to 1,000,000,000."],
+    ['{"marketUsd":"1.123456789012345","navUsd":"1"}', "marketUsd: Use up to 14 decimal places."],
+  ])("says what's wrong with %j", async (text, message) => {
+    expect(await answer(text, CheckInput)).toEqual([400, message]);
+  });
+  it("says which demo steps there are", async () => {
+    expect(await answer("{}", StartRun)).toEqual([400, "kind: Send PUSH, BORROW or RESET."]);
+  });
 });
 
 describe.skipIf(!url)("with a database", async () => {
   const { claim, holder, release } = await import("../lib/server/lock");
-  const { route, throttle } = await import("../lib/server/http");
+  const { throttle } = await import("../lib/server/http");
   const { getRun, runView } = await import("../lib/server/demo");
   const { db } = await import("../lib/server/db");
   const name = `test-${randomUUID()}`;

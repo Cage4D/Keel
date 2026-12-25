@@ -17,7 +17,7 @@ function allowed(req: Request) {
 
 /** Once a day: refresh what the bond is worth, put the demo back if it was left mid-attack, and clear old request counts. */
 export const GET = route(async (req: Request) => {
-  if (!allowed(req)) throw new ApiFailure(401, "UNAUTHORIZED", "This route is for the daily job.");
+  if (!allowed(req)) throw new ApiFailure(401, "UNAUTHORIZED", "This route is for the scheduled job.");
   const reading = await refreshNav();
   await resetIfAbandoned();
   await db.rateHit.deleteMany({ where: { window: { lt: new Date(Date.now() - 86_400_000) } } });

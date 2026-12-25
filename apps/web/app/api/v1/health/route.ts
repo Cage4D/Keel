@@ -1,4 +1,5 @@
 import type { HealthView } from "@keel/shared";
+import { USTRY_RULES } from "../../../../../../config/assets";
 import { db } from "@/lib/server/db";
 import { horizon } from "@/lib/server/horizon";
 import { route } from "@/lib/server/http";
@@ -17,5 +18,5 @@ export const GET = route(async (): Promise<HealthView> => {
     latestWorth(),
   ]);
   const navAgeSecs = worth ? Math.max(0, Math.floor((Date.now() - Date.parse(worth.sourceTime)) / 1000)) : null;
-  return { db: dbOk, rpc, horizon: horizonOk, navOk: navAgeSecs !== null && navAgeSecs <= 26 * 3600, navAgeSecs };
+  return { db: dbOk, rpc, horizon: horizonOk, navOk: navAgeSecs !== null && navAgeSecs <= USTRY_RULES.maxNavAgeSecs, navAgeSecs };
 });
