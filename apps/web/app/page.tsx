@@ -58,7 +58,7 @@ export default function Home() {
           <Poster of="hero" />
           <div>
             <p className="s">Built for Stellar Hacks: Full Orbit. For Blend lending pools that accept tokenized treasuries.</p>
-            <h1>Keel keeps a bond&apos;s price close to what it&apos;s worth.</h1>
+            <h1>Keel stops a fake price from draining a lending pool.</h1>
             <p>
               Keel is a price source for lending pools. It checks USTRY&apos;s market price against what the bond is
               actually worth, published by its issuer. If the two are more than {band}% apart, Keel gives the pool no
@@ -127,7 +127,7 @@ export default function Home() {
           <h2>Protection shouldn&apos;t mean rejecting everything.</h2>
           <p>
             Before the attack, USTRY traded normally. We replayed every USTRY trade from 23 January through 21 February
-            2026, applying the same {band}% rule.
+            2026, applying the same {band}% rule. <a className="link" href="/docs#band">Why {band}%?</a>
           </p>
           <p className="big">{whole(summary.refusedNormal)} of {whole(summary.totalPoints)}</p>
           <p className="s">

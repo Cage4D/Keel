@@ -1,1 +1,1 @@
-The Keel vault door, with the line: Keel keeps a bond's price close to what it's worth.
+The Keel vault door, with the line: Keel stops a fake price from draining a lending pool.

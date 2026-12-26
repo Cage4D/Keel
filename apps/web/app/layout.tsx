@@ -11,7 +11,7 @@ import { Nav } from "@/components/nav";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
-  title: "Keel keeps a bond's price close to what it's worth",
+  title: "Keel stops a fake price from draining a lending pool",
   description:
     "Keel stops a fake price from draining lending pools that accept tokenized treasuries, by refusing any price more than 3% from what the bond is worth.",
 };
