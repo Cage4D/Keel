@@ -26,7 +26,7 @@ Built for Stellar Hacks: Full Orbit. **Status:** it works on Stellar testnet and
 ## How it fits together
 
 ```mermaid
-flowchart LR
+flowchart TB
     M["Market price"] --> K{"Keel<br/>Within 3%, and<br/>both recent?"}
     I["What the bond is worth,<br/>from its issuer"] --> V["Bond value store<br/>value, time and<br/>fingerprint"]
     V --> K
