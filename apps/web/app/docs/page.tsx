@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BLEND_WASM, USDC_RULES, USTRY_RULES } from "../../../../config/assets";
 import { SourceLink } from "@/components/bits";
 import { Readings } from "@/components/readings";
+import { tradeSize } from "@/lib/format";
 import { ETHERFUSE, GITHUB, testnetContract } from "@/lib/links";
 import { deployment } from "@/lib/server/deployment";
 import { replayView } from "@/lib/server/replay";
@@ -12,7 +13,9 @@ export const metadata: Metadata = {
   description: "Set up Keel as the price source of a Blend v2 lending pool that accepts a tokenized treasury.",
 };
 
-const { summary } = replayView("30d");
+const { points, summary } = replayView("30d");
+const oddOne = points.find((p) => p.decision === "REFUSED")!;
+const widest = Math.max(...points.filter((p) => p !== oddOne).map((p) => Math.abs(p.gapPct)));
 const count = summary.totalPoints.toLocaleString("en-US");
 const band = USTRY_RULES.bandBps / 100;
 const hours = (secs: number) => secs / 3_600;
@@ -142,8 +145,27 @@ export default function Docs() {
         </p>
         <p>
           Test it on your bond&apos;s real trades first. We chose {band}% for USTRY by checking all {count} trades from
-          the 30 days before the attack. Keel refused {summary.refusedNormal} of them.{" "}
+          the 30 days before the attack, and the attack itself, against several limits.{" "}
           <a className="link" href="/#thirty">See those 30 days</a>.
+        </p>
+        <table className="limits">
+          <caption>What each limit would have refused</caption>
+          <thead><tr><th scope="col">Limit</th><th scope="col">Normal trades</th><th scope="col">The attack</th></tr></thead>
+          <tbody>
+            {summary.limits.map((l) => (
+              <tr key={l.pct} className={l.pct === band ? "ours" : undefined}>
+                <th scope="row">{l.pct}%{l.pct === band && " (ours)"}</th>
+                <td>{l.refusedNormal.toLocaleString("en-US")}</td>
+                <td>{l.refusedAttack === summary.refusedAttack ? "Refused" : "Accepted"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          The one trade refused from 2% to 5% was worth {tradeSize(oddOne.quoteUsd)}, and rounding moved its price{" "}
+          {oddOne.gapPct}%. Every other normal trade was within {widest}% of the bond&apos;s value. So {band}% leaves more
+          than twice the room that normal trading used, and still caps what a fake price can add. Past values are
+          estimates, because Etherfuse publishes only today&apos;s.
         </p>
         <dl className="facts">
           <Fact name="band_bps">{USTRY_RULES.bandBps}, which is {band}%. The unit is hundredths of a percent.</Fact>

@@ -72,6 +72,8 @@ export const ReplayWindow = z.enum(["night", "30d"]);
 export type ReplayWindow = z.infer<typeof ReplayWindow>;
 
 export const ReplaySummary = z.object({
+  /** How many of the same trades other limits would have refused. */
+  limits: z.array(z.object({ pct: z.number(), refusedNormal: z.number(), refusedAttack: z.number() })),
   /** Trades in the 30 days before 22 February. */
   totalPoints: z.number(),
   refusedNormal: z.number(),

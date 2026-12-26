@@ -7,7 +7,49 @@
   "attackQuoteUsd": "5.3475699",
   "navAtAttack": "1.05247022279087",
   "navMethod": "Estimated from the value Etherfuse published on 2026-12-23 ($1.084550) and its 3.65% yearly rate. Etherfuse publishes no past values.",
-  "bandPct": 3
+  "bandPct": 3,
+  "limits": [
+    {
+      "pct": 0.5,
+      "refusedNormal": 3403,
+      "refusedAttack": 1
+    },
+    {
+      "pct": 1,
+      "refusedNormal": 3,
+      "refusedAttack": 1
+    },
+    {
+      "pct": 2,
+      "refusedNormal": 1,
+      "refusedAttack": 1
+    },
+    {
+      "pct": 3,
+      "refusedNormal": 1,
+      "refusedAttack": 1
+    },
+    {
+      "pct": 4,
+      "refusedNormal": 1,
+      "refusedAttack": 1
+    },
+    {
+      "pct": 5,
+      "refusedNormal": 1,
+      "refusedAttack": 1
+    },
+    {
+      "pct": 6,
+      "refusedNormal": 0,
+      "refusedAttack": 1
+    },
+    {
+      "pct": 10,
+      "refusedNormal": 0,
+      "refusedAttack": 1
+    }
+  ]
 },"points":[
 {"at":"2026-01-23T00:53:01Z","tradeId":"261541578223767553-1","marketUsd":"1.05584269696012","navUsd":"1.04941810772775","quoteUsd":"0.0158049","decision":"ACCEPTED","refusal":null,"gapPct":0.61,"isAttack":false},
 {"at":"2026-01-23T01:20:02Z","tradeId":"261542797994561537-1","marketUsd":"1.05584269696012","navUsd":"1.04942001282692","quoteUsd":"0.0038097","decision":"ACCEPTED","refusal":null,"gapPct":0.61,"isAttack":false},

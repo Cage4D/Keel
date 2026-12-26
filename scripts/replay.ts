@@ -10,7 +10,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { formatUnits, parseUnits, type ReplayPoint } from "@keel/shared";
+import { evaluateNav, formatUnits, parseUnits, type ReplayPoint } from "@keel/shared";
 import { MAINNET, USTRY_RULES } from "../config/assets";
 import { ROOT } from "./lib";
 
@@ -25,6 +25,8 @@ const START = Date.parse("2026-01-23T00:00:00Z");
 /** The 30 normal days end here. */
 const NORMAL_END = Date.parse("2026-02-22T00:00:00Z");
 const END = Date.parse("2026-02-22T01:00:00Z");
+/** Other limits to compare with ours, in percent. */
+const LIMITS = [0.5, 1, 2, 3, 4, 5, 6, 10];
 const BATCH = 100;
 const PARALLEL = 6;
 
@@ -162,6 +164,15 @@ const attack = points.filter((p) => p.isAttack);
 const first = attack[0];
 if (!first) throw new Error("The attack trade is missing from Horizon's data");
 
+// The same rule at other limits, in TypeScript. A test checks that copy against the contract.
+const limits = LIMITS.map((pct) => {
+  const refusedAt = (list: ReplayPoint[]) => list.filter((p) => !evaluateNav({
+    market: parseUnits(p.marketUsd), nav: parseUnits(p.navUsd), marketTs: 0, navTs: 0, now: 0,
+    ...USTRY_RULES, bandBps: pct * 100,
+  }).accepted).length;
+  return { pct, refusedNormal: refusedAt(normal), refusedAttack: refusedAt(attack) };
+});
+
 const summary = {
   totalPoints: normal.length,
   refusedNormal: refused(normal).length,
@@ -174,6 +185,7 @@ const summary = {
     `Estimated from the value Etherfuse published on ${anchor.sourceTime.slice(0, 10)} ($${anchor.navUsd}) ` +
     `and its ${anchor.basisPoints / 100}% yearly rate. Etherfuse publishes no past values.`,
   bandPct: USTRY_RULES.bandBps / 100,
+  limits,
 };
 
 const lines = points.map((p) => JSON.stringify(p)).join(",\n");
@@ -187,6 +199,10 @@ The bond was worth about $${Number(summary.navAtAttack).toFixed(4)}.
 Keel refused ${summary.refusedAttack} of ${attack.length} attack trades, and ${summary.refusedNormal} of ${summary.totalPoints} trades in the 30 days before.`);
 for (const p of refused(normal)) {
   console.log(`  Refused on a normal day: ${p.at}, a $${p.quoteUsd} trade ${p.gapPct}% from what the bond was worth.`);
+}
+console.log("\nThe same trades at other limits:");
+for (const l of limits) {
+  console.log(`  ${`${l.pct}%`.padStart(4)}  refuses ${l.refusedNormal} normal trades and ${l.refusedAttack} of ${attack.length} attack trades`);
 }
 if (before !== null) {
   console.log(

@@ -253,6 +253,11 @@ section[data-key], .hero { display: flex; align-items: center; min-height: 84svh
 .docs .toc { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 24px; border-block: 1px solid var(--line-strong); }
 .docs .toc a { display: inline-flex; align-items: center; min-height: 44px; }
 .docs .toc li + li { margin: 0; }
+.limits { width: 100%; max-width: 480px; margin: 20px 0; border-collapse: collapse; }
+.limits caption { padding-bottom: 8px; text-align: left; color: var(--muted); font-size: 13px; }
+.limits th, .limits td { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.limits thead th { color: var(--muted); font-size: 13px; }
+.limits .ours > * { font-weight: 600; }
 .facts { margin-top: 16px; border-top: 1px solid var(--line-strong); }
 .facts > div { display: grid; grid-template-columns: 200px 1fr; gap: 2px 20px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .facts dt { font-weight: 600; }
