@@ -26,6 +26,9 @@ With Rust installed, `cargo test --workspace` runs the contract tests.
 | Both demo pools run the Blend v2 code that Blend publishes | `pnpm verify` | `config/assets.ts` |
 | The two pools differ only in their price source | `pnpm verify` | `scripts/setup-pools.ts` |
 | In the same attack, Pool A paid out and Pool B refused | `pnpm verify`, or run it as shown below | `apps/web/lib/server/demo.ts` |
+| At an honest price Pool B lends: the same loan was paid, refused during an attack, then paid again | `pnpm verify` | `LOANS` in `config/assets.ts` |
+| Keel gives no price when the market price or the bond's value is too old or missing | `pnpm verify` | `contracts/keel/src/rules.rs` |
+| The 3% limit was compared with others on the same trades | `pnpm replay` | `scripts/replay.ts` |
 | The bond's value comes from its issuer, with a fingerprint on Stellar | `pnpm verify` | `contracts/keel-nav` |
 | Keel can judge the prices real Blend pools on mainnet use | `pnpm verify`, or `curl https://keel-kappa-bice.vercel.app/api/v1/mainnet` | `apps/web/lib/server/mainnet.ts` |
 | The contract on Stellar is built from this source | `pnpm contracts:build && pnpm verify`; needs the Stellar CLI and the same Rust version, 1.99.1 | `contracts/keel` |

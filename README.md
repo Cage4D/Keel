@@ -1,5 +1,7 @@
 # Keel
 
+[![CI](https://github.com/Cage4D/Keel/actions/workflows/ci.yml/badge.svg)](https://github.com/Cage4D/Keel/actions/workflows/ci.yml)
+
 Keel stops a fake price from draining lending pools that accept tokenized treasuries, by refusing any price more than 3% from what the bond is worth.
 
 On 22 February 2026, one $5.35 trade on the Stellar DEX made USTRY, a tokenized US treasury, look 100 times more valuable. A Blend lending pool believed it and lost [about $10.97M](https://rekt.news/yieldblox-rekt). BlockSec [traced it](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain) to how the pool was configured, not to a bug in Blend.
@@ -13,6 +15,26 @@ Keel is a price source that Blend pools can use without changing Blend. It passe
 Built for Stellar Hacks: Full Orbit. **Status:** it works on Stellar testnet and hasn't been audited. See [what's not done yet](#not-done-yet).
 
 ![Two pools after the same attack: Pool A paid out about 1 million USDC, and Pool B refused](docs/images/two-pools.png)
+
+## Check Keel in two minutes
+
+1. **Run the attack.** Open [the two pools](https://keel-kappa-bice.vercel.app/#try), then click **Push the price to $107** and **Borrow like the attacker**. Pool A pays out and Pool B, which uses Keel, refuses. Each step links to its transaction.
+2. **See Pool B lend.** Refusing everything would be easy. The same 10,000 USDC loan was [paid](https://stellar.expert/explorer/testnet/tx/67e2adf8c3860959be2a32a4258504afb70378ecf4fc3aca8214fc5d975782af) before an attack, [refused](https://stellar.expert/explorer/testnet/tx/f0a180b4dda1def2186ff76fc5b38b2a9306909c44fc686488d60af9c7059297) during it, and [paid again](https://stellar.expert/explorer/testnet/tx/d3eff3dacfdf27097c882672c3d0f835a4e6e20769e8525521bb6c1653d005df) once the price recovered.
+3. **Check our claims.** `pnpm install && pnpm verify` tests them against Stellar, with no keys and no database.
+4. **Read the rule.** It's in [rules.rs](contracts/keel/src/rules.rs). See also [the contract IDs](#on-stellar-testnet), [what's real and what isn't](#whats-real-and-what-isnt) and [what's not done yet](#not-done-yet).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    M["Market price"] --> K{"Keel<br/>Within 3%, and<br/>both recent?"}
+    I["What the bond is worth,<br/>from its issuer"] --> V["Bond value store<br/>value, time and<br/>fingerprint"]
+    V --> K
+    K -- Yes --> P["Gives the market price"] --> L["Blend pool can lend"]
+    K -- No --> N["Gives no price"] --> R["Blend pool refuses<br/>the loan"]
+```
+
+Keel, the bond value store and the pools are contracts on Stellar. Blend asks Keel for a price the way it asks any other price source. In the demo, the market price comes from a feed we control, so that anyone can repeat the attack.
 
 ## What's new
 
@@ -82,6 +104,18 @@ Both are Blend v2 pools on Stellar testnet, with the same tokens, the same limit
 | Borrow from Pool A, which trusts the market price | **Paid out** | [a67aa352…](https://stellar.expert/explorer/testnet/tx/a67aa352a5b0712b84d391a44d71a2abd0bae2b8398b8e091c78f34a2c7da291) |
 | Borrow from Pool B, which uses Keel | **Refused** | [6d58a7f6…](https://stellar.expert/explorer/testnet/tx/6d58a7f6226f3d2a7c8d5b90f466cf6d179dfb5337e2c10ae772eab481178479) |
 | Repay and put the feed back | | [d0c6e058…](https://stellar.expert/explorer/testnet/tx/d0c6e05805e54bd3a5c5e174bf5b09d6a2555688a86bd7f0b46ca5614061a2d9), [eabd2dd1…](https://stellar.expert/explorer/testnet/tx/eabd2dd1ef14a9c1eaa02c7b789cb3c5470b11aa6eb234be7c8eb4a027913998) |
+
+### An honest loan, before and after
+
+A pool that never lends is safe and useless. So on 26 December 2026 Ada asked Pool B for the same 10,000 USDC loan three times, repaying it each time it was paid.
+
+| When | Market price | Result | Transaction |
+|---|---|---|---|
+| Before the attack | Honest | **Paid** | [67e2adf8…](https://stellar.expert/explorer/testnet/tx/67e2adf8c3860959be2a32a4258504afb70378ecf4fc3aca8214fc5d975782af) |
+| During it | Pushed to $107 | **Refused** | [f0a180b4…](https://stellar.expert/explorer/testnet/tx/f0a180b4dda1def2186ff76fc5b38b2a9306909c44fc686488d60af9c7059297) |
+| After the reset | Honest | **Paid** | [d3eff3da…](https://stellar.expert/explorer/testnet/tx/d3eff3dacfdf27097c882672c3d0f835a4e6e20769e8525521bb6c1653d005df) |
+
+The refusal in the middle is also Keel's cost: an honest borrower has to wait for an honest price too.
 
 ## How to run
 
@@ -156,6 +190,23 @@ Stellar archives contracts that nobody extends. These last until about 20 June 2
 Keel trusts the issuer's number, so that number is easy to check: each one is stored on Stellar with its time and a sha256 of Etherfuse's exact response. [The guide](https://keel-kappa-bice.vercel.app/docs#worth) lists recent ones, and your browser can check each response against its fingerprint.
 
 Refusing has a cost. While Keel gives no price, nobody can borrow against the bond, withdraw collateral from an open loan or start a liquidation. Supplying and repaying still work. Where trading is thin, a trade of a few dollars is enough to cause this, and a borrower could do it on purpose to put off being liquidated. It lasts until an honest price arrives.
+
+### Why 3%?
+
+We ran the same trades through the rule at other limits. `pnpm replay` prints this too.
+
+| Limit | Normal trades refused, of 5,539 | The attack |
+|---|---:|---|
+| 0.5% | 3,403 | Refused |
+| 1% | 3 | Refused |
+| 2% | 1 | Refused |
+| **3%** | **1** | **Refused** |
+| 5% | 1 | Refused |
+| 6% | 0 | Refused |
+
+All of these stop the attack, so the question is how much room to leave. Apart from the $0.000001 trade, every normal trade was within 1.3% of what the bond was worth. 3% leaves more than twice that room, and a fake price inside it can add at most 3% to a loan. 6% would accept that last trade too, but it doubles what a fake price can add.
+
+These are 30 days of one bond, measured against estimated past values. [The guide](https://keel-kappa-bice.vercel.app/docs#band) explains how to choose a limit for another bond.
 
 ## Layout
 
