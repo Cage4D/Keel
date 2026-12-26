@@ -11,10 +11,11 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
 import { formatUnits, parseUnits, type ReplayPoint } from "@keel/shared";
-import { BLEND_WASM, DEMO, ETHERFUSE_NAV_URL, MAINNET, USTRY_RULES } from "../config/assets";
+import { BLEND_WASM, DEMO, ETHERFUSE_NAV_URL, LOANS, MAINNET, USTRY_RULES } from "../config/assets";
 import { loadDeployment, ROOT } from "./lib";
 
 const { askKeel, checkUstry, onchainNav } = await import("../apps/web/lib/server/keel");
+const { borrowOp } = await import("../apps/web/lib/server/blend");
 const { mainnetView } = await import("../apps/web/lib/server/mainnet");
 const { addr, read, server } = await import("../apps/web/lib/server/stellar");
 
@@ -91,6 +92,21 @@ const CHECKS: [claim: string, check: () => Promise<string>][] = [
     return "$106.74 refused, $1.06 accepted, for a bond worth $1.0525";
   }],
 
+  ["It also refuses prices that are too old or missing", async () => {
+    const at = now();
+    const ask = (change: object) => askKeel({
+      market: parseUnits("1.06"), nav: parseUnits("1.0525"), marketTs: at, navTs: at, now: at, ...USTRY_RULES, ...change,
+    });
+    const [oldTrade, noTrade, oldValue] = await Promise.all([
+      ask({ marketTs: at - USTRY_RULES.maxMarketAgeSecs - 1 }), ask({ market: 0n }),
+      ask({ navTs: at - USTRY_RULES.maxNavAgeSecs - 1 }),
+    ]);
+    must(oldTrade.refusal === "MARKET_STALE", "it accepted an old market price");
+    must(noTrade.refusal === "MARKET_STALE", "it accepted a missing market price");
+    must(oldValue.refusal === "NAV_STALE", "it accepted an old value for the bond");
+    return `no price once the market price or the bond's value is over ${USTRY_RULES.maxMarketAgeSecs / 3600} hours old`;
+  }],
+
   ["The two pools run the code Blend publishes", async () => {
     const [a, b, blend] = await Promise.all([codeHash(d.poolAId), codeHash(d.poolBId), getJson<object>(BLEND_HASHES)]);
     must(a === BLEND_WASM.pool && b === a, "the code hashes differ");
@@ -117,6 +133,20 @@ const CHECKS: [claim: string, check: () => Promise<string>][] = [
       getJson<{ successful: boolean }>(`${HORIZON_TESTNET}/transactions/${hash}`)));
     must(a!.successful && !b!.successful, "the results are different");
     return `${DEMO.borrowAmount} USDC from each: ${PAID_OUT.slice(0, 8)}… succeeded, ${REFUSED.slice(0, 8)}… failed`;
+  }],
+
+  ["Pool B made an honest loan, refused it during the attack, and made it again after", async () => {
+    type Tx = { successful: boolean; created_at: string; envelope_xdr: string };
+    const txs = await Promise.all([LOANS.before, LOANS.during, LOANS.after].map((hash) =>
+      getJson<Tx>(`${HORIZON_TESTNET}/transactions/${hash}`)));
+    const { body } = borrowOp(d.poolBId, parseUnits(LOANS.amount, 7));
+    if (body.type !== "invokeHostFunction") throw new Error("not a contract call");
+    const loan = Buffer.from(body.invokeHostFunctionOp.hostFunction.toXdr());
+    must(txs.every((t) => Buffer.from(t.envelope_xdr, "base64").includes(loan)), "they aren't the same loan from Pool B");
+    const [before, during, after] = txs as [Tx, Tx, Tx];
+    must(before.created_at < during.created_at && during.created_at < after.created_at, "they're out of order");
+    must(before.successful && !during.successful && after.successful, "the results are different");
+    return `${Number(LOANS.amount).toLocaleString("en-US")} USDC: ${LOANS.before.slice(0, 8)}… paid, ${LOANS.during.slice(0, 8)}… refused, ${LOANS.after.slice(0, 8)}… paid`;
   }],
 
   ["What the bond is worth is on Stellar, and matches its issuer", async () => {

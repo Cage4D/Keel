@@ -62,6 +62,17 @@ export const DEMO = {
   collateralFactor: 0.75,
 };
 
+/**
+ * The same loan from Pool B, asked for three times on 26 December 2026: at an
+ * honest price, while the price was pushed to $107, and after it recovered.
+ */
+export const LOANS = {
+  amount: "10000",
+  before: "67e2adf8c3860959be2a32a4258504afb70378ecf4fc3aca8214fc5d975782af",
+  during: "f0a180b4dda1def2186ff76fc5b38b2a9306909c44fc686488d60af9c7059297",
+  after: "d3eff3dacfdf27097c882672c3d0f835a4e6e20769e8525521bb6c1653d005df",
+};
+
 /** Blend v2's published wasm hashes (blend-utils/testnet.contracts.json). We deploy these, unmodified. */
 export const BLEND_WASM = {
   comet: "8abc28913035c07411ed5d134e6bfeab4723d97ddd4d1a22a0605d35c94d1a36",

@@ -7,6 +7,7 @@ import { ApiProblem, useDemoState, useRun, useRuns, useStartRun, whyFailed } fro
 import { amount, dayClock, dollars, price, whole } from "@/lib/format";
 import { testnetContract } from "@/lib/links";
 import { tellVault } from "@/lib/vault-signals";
+import { LOANS } from "../../../config/assets";
 import { ErrorState, SourceLink, TxLink, Waiting } from "./bits";
 
 const FAKE = price(ATTACK_PRICE);
@@ -146,6 +147,12 @@ export function Demo({ bandPct }: { bandPct: number }) {
       <p className="s">
         These buttons send testnet transactions from our demo accounts. The demo compares {FAKE} with what the bond is
         worth today, and the replay uses that night&apos;s numbers, so the two are a little apart.
+      </p>
+
+      <p className="s">
+        Pool B does lend at an honest price. On 26 December 2026 we asked it for the same {whole(LOANS.amount)} USDC loan three
+        times: <TxLink hash={LOANS.before}>paid before the attack</TxLink>,{" "}
+        <TxLink hash={LOANS.during}>refused during it</TxLink>, and <TxLink hash={LOANS.after}>paid once the price recovered</TxLink>.
       </p>
 
       <RunLog runs={runs.data} failed={runs.isError} onRetry={() => void runs.refetch()} />

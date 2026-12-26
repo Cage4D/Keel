@@ -19,6 +19,8 @@ Keel is for teams that run Blend pools, and for issuers who want their bonds acc
 
 On 22 February 2026 a $${money(s.attackQuoteUsd)} trade set the price of USTRY, a tokenized US treasury, to $${money(s.attackMarketUsd)}. It was worth about $${money(s.navAtAttack)}. A Blend pool trusted the price and lost $10.97M. Replayed on the real trades, Keel refuses that price, and ${s.refusedNormal} of the ${s.totalPoints.toLocaleString("en-US")} trades in the 30 days before.
 
+At an honest price a pool using Keel lends as normal. On 26 December 2026 the same loan from it was paid before an attack, refused during it, and paid again after. The README links the three transactions.
+
 Why compare two numbers? A trade can fake the market price. The issuer's value alone misses a bond that really sells for less. Keel checks both inside the one price source a Blend pool reads, so Blend doesn't change. Blend fixes a pool's price source when the pool is made, so Keel is for new pools.
 
 ## Pages
